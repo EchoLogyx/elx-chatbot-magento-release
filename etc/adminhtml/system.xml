@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!--
+  System configuration intentionally removed: all module settings
+  (registration credentials, chatbot script URL, feed update interval,
+  etc.) are now managed by the custom SettingsRepository backed by the
+  `elxchatbot_settings` table. See Model/Settings/SettingsRepository.php.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system/>
+</config>

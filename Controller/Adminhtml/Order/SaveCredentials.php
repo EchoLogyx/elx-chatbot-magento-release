@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Elx\Chatbot\Controller\Adminhtml\Order;
+
+use Elx\Chatbot\Model\Settings\SettingsRepository;
+use Magento\Backend\App\Action;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\Controller\Result\Json;
+use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\HTTP\Client\Curl;
+use Magento\Store\Model\StoreManagerInterface;
+use Psr\Log\LoggerInterface;
+
+class SaveCredentials extends Action
+{
+    /**
+     * Authorization resource.
+     */
+    public const ADMIN_RESOURCE = 'Elx_Chatbot::chatbot';
+
+    private const DEFAULT_REGISTER_URL = 'https://laravel-plugin.elxchatbot.ai/api/v1/stores';
+    private const XML_PATH_SECRET_KEY  = 'elxchatbot/registration/secret_key';
+
+    /**
+     * @param Context $context
+     * @param JsonFactory $resultJsonFactory
+     * @param Curl $curl
+     * @param LoggerInterface $logger
+     * @param SettingsRepository $settingsRepository
+     * @param StoreManagerInterface $storeManager
+     */
+    public function __construct(
+        Context $context,
+        private readonly JsonFactory $resultJsonFactory,
+        private readonly Curl $curl,
+        private readonly LoggerInterface $logger,
+        private readonly SettingsRepository $settingsRepository,
+        private readonly StoreManagerInterface $storeManager
+    ) {
+        parent::__construct($context);
+    }
+
+    /**
+     * Forward the access token to the 3rd-party store endpoint via PUT.
+     *
+     * @return Json
+     */
+    public function execute(): Json
+    {
+        $result = $this->resultJsonFactory->create();
+
+        try {
+            $accessToken = trim((string)$this->getRequest()->getParam('access_token'));
+
+            if ($accessToken === '') {
+                return $result->setData([
+                    'success' => false,
+                    'message' => __('Access Token is required.'),
+                ]);
+            }
+
+            $secretKey = $this->settingsRepository->getValue(self::XML_PATH_SECRET_KEY);
+
+            if ($secretKey === '') {
+                return $result->setData([
+                    'success' => false,
+                    'message' => __('Store is not connected. Please connect with your secret key first.'),
+                ]);
+            }
+
+            $store         = $this->storeManager->getStore();
+            $primaryDomain = $store->getBaseUrl();
+            $storeDomain   = $this->extractDomain($primaryDomain);
+
+            $payload = [
+                'name'           => $store->getName(),
+                'primary_domain' => $primaryDomain,
+                'store_domain'   => $storeDomain,
+                'store_type'     => 'magento',
+                'currency'       => $store->getCurrentCurrencyCode(),
+                'status'         => true,
+                'secret_key'     => $secretKey,
+                'access_token'   => $accessToken,
+            ];
+
+            $endpointUrl = self::DEFAULT_REGISTER_URL;
+
+            $this->logger->info('ELX Chatbot access-token forward', [
+                'endpoint' => $endpointUrl,
+                'payload'  => $this->sanitizePayload($payload),
+            ]);
+
+            // Magento 2.4 equivalent of the user's cURL PUT call:
+            //   curl_setopt(..., CURLOPT_CUSTOMREQUEST, 'PUT');
+            //   curl_setopt(..., CURLOPT_POSTFIELDS, json_encode($payload));
+            //   curl_setopt(..., CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
+            $this->curl->addHeader('Content-Type', 'application/json');
+            $this->curl->addHeader('Accept', 'application/json');
+            $this->curl->setTimeout(30);
+            $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'PUT');
+            $this->curl->setOption(CURLOPT_POSTFIELDS, json_encode($payload));
+            $this->curl->get($endpointUrl);
+
+            $httpStatus   = $this->curl->getStatus();
+            $responseBody = $this->curl->getBody();
+
+            $this->logger->info('ELX Chatbot access-token response', [
+                'endpoint' => $endpointUrl,
+                'status'   => $httpStatus,
+                'body'     => $responseBody,
+            ]);
+
+            if ($httpStatus >= 200 && $httpStatus < 300) {
+                return $result->setData([
+                    'success' => true,
+                    'message' => __('Access token forwarded successfully.'),
+                ]);
+            }
+
+            return $result->setData([
+                'success' => false,
+                'message' => __('Failed to forward access token. HTTP Status: %1', $httpStatus),
+            ]);
+        } catch (\Exception $e) {
+            $this->logger->critical('ELX Chatbot SaveCredentials Error', [
+                'message' => $e->getMessage(),
+            ]);
+
+            return $result->setData([
+                'success' => false,
+                'message' => __('An unexpected error occurred.'),
+            ]);
+        }
+    }
+
+    /**
+     * Strip sensitive values before logging the payload.
+     *
+     * @param array<string, mixed> $payload
+     * @return array<string, mixed>
+     */
+    private function sanitizePayload(array $payload): array
+    {
+        foreach (['secret_key', 'access_token'] as $key) {
+            if (isset($payload[$key])) {
+                $payload[$key] = '[redacted]';
+            }
+        }
+
+        return $payload;
+    }
+
+    /**
+     * Extract the host portion of a URL.
+     *
+     * @param string $url
+     * @return string
+     */
+    private function extractDomain(string $url): string
+    {
+        $host = parse_url($url, PHP_URL_HOST);
+        return is_string($host) && $host !== '' ? $host : $url;
+    }
+}

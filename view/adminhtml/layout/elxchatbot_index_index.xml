@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd"
+      layout="admin-1column">
+    <head>
+        <title>ELX Chatbot Registration</title>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <!-- Registration / secret-key connect form -->
+            <block class="Elx\Chatbot\Block\Adminhtml\Index\Form"
+                   name="elxchatbot.index.form"
+                   template="Elx_Chatbot::index/form.phtml"/>
+
+            <!-- Store Info + Feed Info panels -->
+            <block class="Elx\Chatbot\Block\Adminhtml\Index\Info"
+                   name="elxchatbot.index.info"
+                   template="Elx_Chatbot::index/info.phtml"/>
+        </referenceContainer>
+    </body>
+</page>

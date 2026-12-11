@@ -1,0 +1,10 @@
+<?php
+
+/** @var \Elx\Chatbot\Block\Frontend\ChatbotScript $block */
+/** @var \Magento\Framework\Escaper $escaper */
+
+$scriptUrl = $block->getScriptUrl();
+?>
+<?php if ($scriptUrl): ?>
+    <script src="<?= $escaper->escapeUrl($scriptUrl) ?>" defer></script>
+<?php endif; ?>

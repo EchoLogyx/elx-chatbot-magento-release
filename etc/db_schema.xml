@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="elxchatbot_settings" resource="default" engine="innodb" comment="ELX Chatbot per-scope settings">
+        <column xsi:type="int" name="setting_id" padding="10" unsigned="true" nullable="false" identity="true" comment="Setting ID"/>
+        <column xsi:type="varchar" name="scope" length="32" nullable="false" comment="Config Scope"/>
+        <column xsi:type="int" name="scope_id" padding="10" unsigned="true" nullable="false" default="0" comment="Scope ID"/>
+        <column xsi:type="varchar" name="path" length="255" nullable="false" comment="Setting Path"/>
+        <column xsi:type="text" name="value" nullable="true" comment="Setting Value"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="setting_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="ELXCHATBOT_SETTINGS_SCOPE_PATH">
+            <column name="scope"/>
+            <column name="scope_id"/>
+            <column name="path"/>
+        </constraint>
+        <index referenceId="ELXCHATBOT_SETTINGS_PATH" indexType="btree">
+            <column name="path"/>
+        </index>
+    </table>
+</schema>

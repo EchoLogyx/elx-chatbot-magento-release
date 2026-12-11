@@ -1,0 +1,415 @@
+<?php
+/** @var \Elx\Chatbot\Block\Adminhtml\Index\Form $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$saveUrl      = $block->getSaveUrl();
+$dashboardUrl = $block->getDashboardUrl();
+$isConnected  = $block->isConnected();
+$savedKey     = $block->getSavedSecretKey();
+// Show last 8 chars only when already connected
+$maskedKey    = $isConnected ? str_repeat('•', 28) . substr($savedKey, -8) : '';
+?>
+<?php if ($isConnected == false): ?>
+<style>
+/* ── Registration page wrapper ──────────────────────────────────── */
+.elx-registration-wrap {
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    min-height: 670px;
+}
+
+/* Info banner */
+.elx-info-banner {
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 19px;
+    padding: 13.5px 50px;
+}
+.elx-info-banner.message:before{
+    top: 57%;
+}
+.elx-info-banner a {
+    color: #333333;
+    font-weight: 600;
+    text-decoration: underline;
+
+}
+.elx-info-banner a:hover { text-decoration: underline; }
+
+/* Card */
+.elx-card {
+    background: #fff;
+    max-width: 600px;
+    margin: 15px auto;
+    padding: 25px 0;
+    text-align: center;
+}
+
+/* Logo row */
+.elx-logo-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 25px;
+}
+.elx-logo-bubble {
+    width: 65px;
+    height: 65px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 1;
+}
+
+.elx-logo-chain {
+
+    position: relative;
+    z-index: 0;
+    margin: 0 -2px;
+}
+
+/* Title */
+.elx-card h2 {
+    font-size: 28px;
+    font-weight: 600;
+    color: #303030;
+    margin: 0 0 13px;
+    line-height: 28px;
+}
+.elx-card p.elx-subtitle {
+        font-size: 16px;
+    color: #303030B2;
+    margin: 0 0 28px;
+}
+.hr {
+    display: block;
+    height: 1px;
+    width: 100%;
+    FONT-WEIGHT: 200;
+    margin-bottom: 28px;
+    background-color: #DDDDDD;
+}
+
+/* Form */
+.elx-field-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 600;
+    color: #303030;
+    text-align: left;
+    margin-bottom: 10px;
+}
+.elx-field-label .elx-required { color: #e53e3e; font-size: 14px; }
+
+.elx-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 14px;
+    border: 1.5px solid #ADADAD;
+    font-size: 13px;
+    color: #111;
+    outline: none;
+    transition: border-color .15s;
+}
+.elx-input::placeholder {
+    color: #303030;
+}
+.elx-input.elx-input-error {     
+    color: #EE7D7D;
+    border-color: #EE7D7D;
+}
+
+.elx-error-msg {
+    font-size: 12px;
+    font-weight: 400;
+    color: #ED0000;
+    text-align: left;
+    margin-top: 2px;
+    display: none;
+}
+.elx-success-msg {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #166534;
+    text-align: left;
+    margin-top: 6px;
+    display: none;
+}
+
+/* Button */
+.elx-btn-primary {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 6.5px 32px;
+    background: #EB5202;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+    transition: background .15s, opacity .15s;
+}
+.elx-btn-primary:hover { background: #ea6d0e; }
+.elx-btn-primary:disabled { opacity: .6; cursor: not-allowed; }
+
+/* Don't have key link */
+.elx-no-key-link {
+    display: block;
+    margin-top: 15px;
+    font-size: 14px;
+    color: #007BDB;
+    text-decoration: none;
+    line-height: 20px;
+}
+.elx-no-key-link:hover { text-decoration: underline; }
+
+/* Connected badge */
+.elx-connected-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #166534;
+    margin-bottom: 20px;
+}
+.elx-connected-badge::before {
+    content: '';
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #22c55e;
+    display: inline-block;
+}
+</style>
+
+<div class="elx-registration-wrap">
+
+    <!-- Info banner -->
+    <div class="elx-info-banner message message-info">
+        <span>
+            <?= $escaper->escapeHtml(
+                __(
+                    'Find your key inside your ELX Chatbot dashboard. '
+                    . 'If you don\'t have one, you can generate it from your account.'
+                )
+            ) ?>
+            <a href="<?= $escaper->escapeUrl($dashboardUrl) ?>" target="_blank">
+                <?= $escaper->escapeHtml(__('Go to ELX Chatbot Dashboard')) ?>
+            </a>
+        </span>
+    </div>
+
+    <!-- Card -->
+        <div class="elx-card">
+
+        <!-- Logo row: ELX Chatbot ── chain ── Magento -->
+        <div class="elx-logo-row">
+            <div class="elx-logo-bubble elx-chatbot-icon">
+                <?php // phpcs:disable Generic.Files.LineLength.TooLong ?>
+                <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="0.5" y="0.5" width="79" height="79" rx="39.5" fill="url(#paint0_radial_2_57658)"/>
+                    <rect x="0.5" y="0.5" width="79" height="79" rx="39.5" stroke="#F1F5F9"/>
+                    <path d="M43.7998 23.5336C47.831 23.5336 51.6973 25.1353 54.5479 27.9857C57.3983 30.8362 58.9999 34.7026 59 38.7338C59.0028 40.7527 58.6017 42.7498 57.8213 44.6117C57.1356 46.2474 56.169 47.7483 54.9668 49.0472L56.4316 54.8939L56.4287 54.8949C56.4813 55.1066 56.4782 55.3282 56.4199 55.5385C56.3615 55.749 56.2493 55.9415 56.0947 56.0961C55.9403 56.2504 55.7485 56.3619 55.5381 56.4203C55.3275 56.4787 55.1056 56.4819 54.8936 56.4291L44.7832 53.9017C44.4584 53.9225 44.13 53.934 43.7998 53.934H36.2002C32.1689 53.934 28.3027 52.3324 25.4521 49.4818C22.6016 46.6313 21 42.765 21 38.7338C21.0001 34.7026 22.6017 30.8362 25.4521 27.9857C28.3027 25.1353 32.169 23.5336 36.2002 23.5336H43.7998ZM52.4189 48.0179L52.4209 48.0228L52.5098 47.9359C52.4798 47.9633 52.4492 47.9908 52.4189 48.0179ZM34.0469 35.0121C31.5768 35.0121 29.5744 37.0147 29.5742 39.4847C29.5742 41.9549 31.5767 43.9574 34.0469 43.9574C36.5171 43.9574 38.5195 41.9549 38.5195 39.4847C38.5194 37.0147 36.517 35.0121 34.0469 35.0121ZM45.9736 35.0121C43.5036 35.0122 41.5011 37.0148 41.501 39.4847C41.501 41.9549 43.5035 43.9573 45.9736 43.9574C48.4438 43.9574 50.4463 41.9549 50.4463 39.4847C50.4461 37.0147 48.4437 35.0121 45.9736 35.0121Z" fill="#FA4B00"/>
+                    <defs>
+                    <radialGradient id="paint0_radial_2_57658" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(40 40) rotate(135) scale(56.5685 56.5685)">
+                    <stop offset="0.604167" stop-color="white"/>
+                    <stop offset="1" stop-color="#E7E4FB"/>
+                    </radialGradient>
+                    </defs>
+                </svg>
+                <?php // phpcs:enable Generic.Files.LineLength.TooLong ?>
+
+            </div>
+            <div class="elx-logo-chain">
+                <!-- chain link dots -->
+                <?php // phpcs:disable Generic.Files.LineLength.TooLong ?>
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M11.9998 22.6666H9.33317C5.65127 22.6666 2.6665 19.6819 2.6665 16C2.6665 12.3181 5.65127 9.33331 9.33317 9.33331H11.9998M19.9998 22.6666H22.6665C26.3484 22.6666 29.3332 19.6819 29.3332 16C29.3332 12.3181 26.3484 9.33331 22.6665 9.33331H19.9998M9.33317 16L22.6665 16" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <?php // phpcs:enable Generic.Files.LineLength.TooLong ?>
+
+            </div>
+            <div class="elx-logo-bubble">
+                <!-- Magento M icon -->
+                <?php // phpcs:disable Generic.Files.LineLength.TooLong ?>
+                <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="0.5" y="0.5" width="79" height="79" rx="39.5" fill="url(#paint0_radial_2_57665)"/>
+                    <rect x="0.5" y="0.5" width="79" height="79" rx="39.5" stroke="#F1F5F9"/>
+                    <g clip-path="url(#clip0_2_57665)">
+                    <g clip-path="url(#clip1_2_57665)">
+                    <g clip-path="url(#clip2_2_57665)">
+                    <path d="M57.4 29.9537V50.0463L52.4287 52.9176V32.825L39.9985 25.6474L27.5709 32.8224V52.9176L22.5996 50.0463V29.9537L39.9991 19.9074L57.4 29.9537ZM40.0004 60.0926L32.5422 55.7856V35.6944L37.5135 32.8231V52.9176L39.9991 54.4258L42.4861 52.9176V32.825L47.4574 35.6944V55.7856L40.0004 60.0926Z" fill="#E85D22"/>
+                    </g>
+                    </g>
+                    </g>
+                    <defs>
+                    <radialGradient id="paint0_radial_2_57665" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(40 40) rotate(135) scale(56.5685 56.5685)">
+                    <stop offset="0.604167" stop-color="white"/>
+                    <stop offset="1" stop-color="#E7E4FB"/>
+                    </radialGradient>
+                    <clipPath id="clip0_2_57665">
+                    <rect width="35" height="41" fill="white" transform="translate(22.5 19.5)"/>
+                    </clipPath>
+                    <clipPath id="clip1_2_57665">
+                    <rect width="35" height="41" fill="white" transform="translate(22.5 19.5)"/>
+                    </clipPath>
+                    <clipPath id="clip2_2_57665">
+                    <rect width="35" height="41" fill="white" transform="translate(22.5 19.5)"/>
+                    </clipPath>
+                    </defs>
+                </svg>
+                <?php // phpcs:enable Generic.Files.LineLength.TooLong ?>
+
+            </div>
+        </div>
+
+        <h2><?= $escaper->escapeHtml(__('Connect ELX Chatbot with Magento')) ?></h2>
+        <p class="elx-subtitle">
+            <?= $escaper->escapeHtml(__('Use your ELX Chatbot secret key to activate and sync your store.')) ?>
+        </p>
+        <span class="hr"></span>
+        <!-- Secret Key field -->
+        <div style="text-align:left">
+            <div class="elx-field-label">
+                <?= $escaper->escapeHtml(__('Secret Key')) ?>
+                <span class="elx-required">*</span>
+            </div>
+            <input id="elx-secret-key"
+                   type="text"
+                   class="elx-input"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Paste your secret key here')) ?>"
+                   value="<?= $escaper->escapeHtmlAttr($isConnected ? $maskedKey : '') ?>"
+                   autocomplete="off"/>
+            <div id="elx-error-msg" class="elx-error-msg"></div>
+            <div id="elx-success-msg" class="elx-success-msg"></div>
+        </div>
+
+        <button id="elx-connect-btn" class="elx-btn-primary" type="button">
+            <?= $escaper->escapeHtml(__('Connect & Verify')) ?>
+        </button>
+
+        <a class="elx-no-key-link" href="<?= $escaper->escapeUrl($dashboardUrl) ?>" target="_blank">
+            <?= $escaper->escapeHtml(__('Don\'t have a secret key?')) ?>
+        </a>
+
+    </div><!-- /.elx-card -->
+</div><!-- /.elx-registration-wrap -->
+
+<script>
+require([
+    'jquery',
+    'mage/translate'
+], function ($) {
+
+    var btn        = $('#elx-connect-btn');
+    var input      = $('#elx-secret-key');
+    var errorBox   = $('#elx-error-msg');
+    var successBox = $('#elx-success-msg');
+
+    function showError(msg) {
+        errorBox.text(msg).show();
+        successBox.hide();
+        input.addClass('elx-input-error');
+    }
+
+    function showSuccess(msg) {
+        successBox.text(msg).show();
+        errorBox.hide();
+        input.removeClass('elx-input-error');
+    }
+
+    function clearMessages() {
+        errorBox.hide();
+        successBox.hide();
+        input.removeClass('elx-input-error');
+    }
+
+    btn.on('click', function () {
+
+        clearMessages();
+
+        var key = $.trim(input.val());
+
+        if (!key) {
+            showError($.mage.__('Secret Key is required.'));
+            return;
+        }
+
+        btn.prop('disabled', true);
+        btn.text($.mage.__('Verifying...'));
+
+        $.ajax({
+            url: '<?= $escaper->escapeUrl($saveUrl) ?>',
+            type: 'POST',
+            dataType: 'json',
+            showLoader: true,
+            data: {
+                secret_key: key,
+                form_key: window.FORM_KEY
+            },
+
+            success: function (response) {
+
+                btn.prop('disabled', false);
+                btn.text($.mage.__('Connect & Verify'));
+
+                if (response.success) {
+
+                    showSuccess(
+                        response.message ||
+                        $.mage.__('Successfully connected!')
+                    );
+
+                    // Reload the page after a short delay so the
+                    // connected state is rendered from the server.
+                    setTimeout(function () {
+                        window.location.reload();
+                    }, 1500);
+
+                } else {
+
+                    showError(
+                        response.message ||
+                        $.mage.__('Invalid Secret Key. Please check and try again.')
+                    );
+                }
+            },
+
+            error: function (xhr) {
+
+                btn.prop('disabled', false);
+                btn.text($.mage.__('Connect & Verify'));
+
+                let message = $.mage.__(
+                    'Network error. Please check your connection.'
+                );
+
+                if (
+                    xhr.responseJSON &&
+                    xhr.responseJSON.message
+                ) {
+                    message = xhr.responseJSON.message;
+                }
+
+                showError(message);
+            }
+        });
+    });
+
+    input.on('input', clearMessages);
+});
+</script>
+<?php endif; ?>

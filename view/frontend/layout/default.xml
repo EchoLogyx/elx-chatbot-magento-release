@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="head.additional">
+            <block class="Elx\Chatbot\Block\Frontend\ChatbotScript"
+                   name="elx.chatbot.script"
+                   template="Elx_Chatbot::chatbot/script.phtml">
+                <arguments>
+                    <argument name="layout" xsi:type="array">
+                        <item name="contentType" xsi:type="string">script</item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

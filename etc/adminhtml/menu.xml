@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+
+    <menu>
+        <add id="Elx_Chatbot::chatbot"
+             title="ELX Chatbot"
+             module="Elx_Chatbot"
+             sortOrder="90"
+              action="elxchatbot/index/index"
+             resource="Elx_Chatbot::chatbot"/>
+
+    </menu>
+</config>
