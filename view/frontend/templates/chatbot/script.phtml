@@ -5,6 +5,6 @@
 
 $scriptUrl = $block->getScriptUrl();
 ?>
-<?php if ($scriptUrl): ?>
+<?php if ($block->isScriptEnabled() && $scriptUrl): ?>
     <script src="<?= $escaper->escapeUrl($scriptUrl) ?>" defer></script>
 <?php endif; ?>

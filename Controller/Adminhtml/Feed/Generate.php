@@ -8,8 +8,6 @@ use Elx\Chatbot\Model\FeedGenerator;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
-use Magento\Config\Model\ResourceModel\Config;
-use Magento\Framework\App\Config\ScopeConfigInterface as ScopeConfig;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\HTTP\Client\Curl;
@@ -41,7 +39,6 @@ class Generate extends Action
      * @param JsonFactory $resultJsonFactory
      * @param Curl $curl
      * @param StoreManagerInterface $storeManager
-     * @param Config $configResource
      * @param SettingsRepository $settingsRepository
      * @param LoggerInterface $logger
      */
@@ -51,7 +48,6 @@ class Generate extends Action
         private readonly JsonFactory $resultJsonFactory,
         private readonly Curl $curl,
         private readonly StoreManagerInterface $storeManager,
-        private readonly Config $configResource,
         private readonly SettingsRepository $settingsRepository,
         private readonly LoggerInterface $logger
     ) {
@@ -112,9 +108,8 @@ class Generate extends Action
     {
         $endpoint = 'https://laravel-plugin.elxchatbot.ai/api/v1/feed';
         $baseUrl = $this->getBaseUrl();
-        $feedurl = $baseUrl.'feeds/feed.json';
         $payload = [
-            'url' => (string)$feedurl,
+            'url' => $this->feedGenerator->getFeedUrl(),
             'urlkey' => (string)$this->settingsRepository->getValue(self::XML_PATH_SECRET_KEY),
             'primary_domain' => $baseUrl,
             'bot_id' => (string)$this->settingsRepository->getValue(self::XML_PATH_BOT_ID),
@@ -162,16 +157,13 @@ class Generate extends Action
             $this->curl->setOption(CURLOPT_CONNECTTIMEOUT, 10);
             $this->curl->setOption(CURLOPT_FOLLOWLOCATION, true);
             $this->curl->setOption(CURLOPT_MAXREDIRS, 10);
-            $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'POST');
-            $this->curl->setOption(CURLOPT_POSTFIELDS, $jsonPayload);
 
             $startTime = microtime(true);
-            $this->curl->get($endpoint);
+            $this->curl->post($endpoint, $jsonPayload);
             $durationMs = (int)round((microtime(true) - $startTime) * 1000);
 
             $status = (int)$this->curl->getStatus();
             $body = (string)$this->curl->getBody();
-            $respone = json_decode($this->curl->getBody());
             $success = $status >= 200 && $status < 300;
 
             $this->logger->info('ELX Chatbot feed ingestion response', [
@@ -181,14 +173,6 @@ class Generate extends Action
                 'success'     => $success,
                 'body'        => $body,
             ]);
-
-            if (isset($respone->success) && $respone->success !== true) {
-                $this->configResource->deleteConfig(
-                    self::XML_PATH_SECRET_KEY,
-                    ScopeConfig::SCOPE_TYPE_DEFAULT,
-                    0
-                );
-            }
 
             return [
                 'success' => $success,

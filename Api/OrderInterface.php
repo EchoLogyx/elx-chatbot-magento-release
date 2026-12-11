@@ -9,9 +9,11 @@ interface OrderInterface
     /**
      * Get order details.
      *
-     * Accepts either an "order_id" (increment ID) to return a single order,
-     * or an "email" to return all orders associated with that email.
-     * Exactly one of the two must be provided.
+     * An order id with the email it was placed with returns one order object.
+     * An email alone returns every matching order in that same object shape.
+     * An order id without an email, an order id whose email does not match,
+     * a lookup with neither value, or no match returns success=false and a
+     * message.
      *
      * @param string|null $orderId
      * @param string|null $email

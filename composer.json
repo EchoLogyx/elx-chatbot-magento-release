@@ -3,7 +3,7 @@
     "description": "ELX Chatbot Connector for Magento 2 - product feed generation and order data sync for the ELX Chatbot service.",
     "type": "magento2-module",
     "license": "OSL-3.0",
-    "version": "1.0.6",
+    "version": "1.0.7",
     "authors": [
         {
             "name": "Elx",
@@ -20,7 +20,11 @@
         "magento/module-catalog": ">=103.0.0 <106.0.0",
         "magento/module-catalog-inventory": ">=100.3.0 <101.0.0",
         "magento/module-configurable-product": ">=100.3.0 <101.0.0",
-        "magento/module-webapi": ">=100.3.0 <101.0.0"
+        "magento/module-webapi": ">=100.3.0 <101.0.0",
+        "magento/module-store": ">=101.1.0 <102.0.0",
+        "magento/module-eav": ">=102.1.0 <103.0.0",
+        "magento/module-directory": ">=100.4.0 <101.0.0",
+        "magento/module-shipping": ">=100.4.0 <101.0.0"
     },
     "autoload": {
         "files": [

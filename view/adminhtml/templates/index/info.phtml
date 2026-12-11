@@ -1,6 +1,7 @@
 <?php
 /** @var \Elx\Chatbot\Block\Adminhtml\Index\Info $block */
 /** @var \Magento\Framework\Escaper $escaper */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
 $storeName           = $block->getStoreName();
 $ownerName           = $block->getOwnerName();
 $contactEmail        = $block->getContactEmail();
@@ -10,154 +11,241 @@ $feedUrl             = $block->getFeedUrl();
 $lastUpdated         = $block->getLastUpdated();
 $interval            = $block->getUpdateInterval();
 $intervalOptions     = $block->getUpdateIntervalOptions();
+$saleQtyAttribute    = $block->getSaleQtyAttribute();
+$saveSaleQtyUrl      = $block->getSaveSaleQtyUrl();
 $generateUrl         = $block->getGenerateFeedUrl();
 $saveIntervalUrl     = $block->getSaveIntervalUrl();
 $saveCredentialsUrl  = $block->getApiCredentialsSaveUrl();
+$updateSecretUrl     = $block->getUpdateSecretUrl();
+$disconnectUrl       = $block->getDisconnectUrl();
+$saveScriptUrl       = $block->getSaveScriptUrl();
+$scriptEnabled       = $block->isScriptEnabled();
 $isConnected  = $block->isConnected();
 ?>
 <?php if ($isConnected): ?>
 <style>
-/* ── Reset & base ─────────────────────────────────────────── */
 .elx-section {
     font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
     font-size: 13px;
     color: #303030;
     background: #fff;
-    margin: 0 auto 20px;
-    max-width: 632px;
+    border: 1px solid #e3e3e3;
+    margin: 0 auto 16px;
+    max-width: 680px;
+    padding: 16px 18px 8px;
+    box-sizing: border-box;
 }
-
-/* ── Section header row ───────────────────────────────────── */
 .elx-section-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 0;
+    gap: 12px;
+    margin: 0 0 4px;
 }
-.elx-section-inner {
-    border: 1px solid #DDDDDD;
-    padding: 10px 20px;
-}
-.elx-section-feed-info {
-    margin-top: 7px;
-}
-.elx-section-header h3 {
+.elx-section h3 {
     margin: 0;
-    color: #303030;
-    font-weight: 400;
-    font-size: 20px;
-    line-height: 24px;
+    color: #41362f;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.3;
 }
-
-/* ── Data rows ────────────────────────────────────────────── */
 .elx-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 11.5px 0;
-    border-bottom: 1px solid #E3E3E3;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e3e3e3;
 }
-.elx-row:last-child {
-    border-bottom: none;
-}
-.elx-row-label {
-    font-weight: 700;
-    color: #303030;
-    flex-shrink: 0;
+.elx-section-inner .elx-row:last-child { border-bottom: 0; }
+.elx-row-label { font-weight: 600; color: #303030; }
+.elx-row-value { text-align: right; color: #303030; }
+.elx-ok { color: #006400; font-weight: 600; }
+.elx-links a { margin-left: 12px; }
+.elx-links a:first-child { margin-left: 0; }
+.elx-btn-orange,
+.elx-cred-save {
+    display: inline-block;
+    padding: 7px 16px;
+    background: #eb5202;
+    color: #fff;
+    border: 1px solid #eb5202;
+    cursor: pointer;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 600;
     font-size: 13px;
-    line-height: 17.68px;
+    line-height: 18px;
+    text-align: center;
 }
-.elx-row-value {
-    color: #303030;
+.elx-btn-orange:hover,
+.elx-cred-save:hover { background: #ba4000; border-color: #ba4000; }
+.elx-btn-orange:focus,
+.elx-cred-save:focus { outline: none; }
+.elx-btn-orange:disabled,
+.elx-cred-save:disabled { opacity: .6; cursor: not-allowed; }
+.elx-btn-danger {
+    display: inline-block;
+    padding: 7px 16px;
+    background: #fff;
+    color: #e22626;
+    border: 1px solid #e22626;
+    cursor: pointer;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 600;
     font-size: 13px;
-    text-align: right;
-    margin-left: 16px;
-    font-weight: 400;
-    line-height: 17.68px;
+    line-height: 18px;
+    text-align: center;
 }
-
-/* ── Orange button ────────────────────────────────────────── */
-.elx-btn-orange {
-        display: inline-block;
-        padding: 6px 23px;
-        background: #EB5202;
-        color: #fff !important;
-        border: none;
-        cursor: pointer;
-        text-decoration: none !important;
-        transition: background .15s;
-        white-space: nowrap;
-        border-radius: 0;
-        font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-        font-weight: 600;
-        font-size: 14px;
-        line-height: 20px;
-        letter-spacing: 0px;
-        text-align: center;
+.elx-btn-danger:hover { background: #e22626; color: #fff; }
+.elx-btn-danger:focus { outline: none; }
+.elx-btn-danger:disabled { opacity: .6; cursor: not-allowed; }
+.elx-cred-cancel {
+    display: inline-block;
+    padding: 7px 16px;
+    background: #514943;
+    color: #fff;
+    border: 1px solid #514943;
+    cursor: pointer;
+    font-family: 'Open Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    line-height: 18px;
 }
-.elx-btn-orange:hover   { background: #d04800; color: #fff !important; }
-.elx-btn-orange:focus   { outline: none; }
-.elx-btn-orange:disabled { opacity: .6; cursor: not-allowed; }
-
-/* ── Feed status ──────────────────────────────────────────── */
-.elx-status-available   { color: #303030; }
-.elx-status-unavailable { color: #b91c1c; font-weight: 600; }
-
-/* ── Feed URL links ───────────────────────────────────────── */
-.elx-feed-links {
-    display: inline-flex;
+.elx-cred-cancel:hover { background: #35302c; border-color: #35302c; }
+.elx-secret-stack .elx-section-header {
+    justify-content: flex-start;
+    padding-bottom: 4px;
+}
+.elx-secret-copy {
+    margin: 0 0 12px;
+    color: #666;
+    font-size: 13px;
+    line-height: 20px;
+}
+.elx-secret-actions {
+    display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    margin-bottom: 8px;
 }
-.elx-feed-links a {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    color: #007bdb;
+.elx-interval-select {
+    min-width: 140px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #adadad;
+    background: #fff;
+    color: #303030;
     font-size: 13px;
-    text-decoration: none;
+    box-shadow: none;
 }
-.elx-feed-links a:hover { text-decoration: underline; }
-.elx-feed-sep { color: #bbb; }
-
-/* ── Update Interval select ───────────────────────────────── */
-.elx-interval-wrap {
+.elx-interval-select:focus { outline: 1px solid #eb5202; border-color: #eb5202; }
+.elx-sale-qty-input {
+    width: 220px;
+    height: 32px;
+    margin-right: 8px;
+    padding: 0 8px;
+    border: 1px solid #adadad;
+    background: #fff;
+    color: #303030;
+    font-size: 13px;
+    box-shadow: none;
+    box-sizing: border-box;
+}
+.elx-sale-qty-input:focus { outline: 1px solid #eb5202; border-color: #eb5202; }
+.elx-advanced-summary {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 8px;
+    cursor: pointer;
+    list-style: none;
+}
+.elx-advanced-summary::-webkit-details-marker { display: none; }
+.elx-advanced-summary:before {
+    content: "\25B8";
+    color: #41362f;
+    font-size: 14px;
+}
+.elx-advanced[open] > .elx-advanced-summary:before { content: "\25BE"; }
+.elx-advanced-hint { color: #666; font-size: 12px; }
+.elx-sale-qty-help {
+    margin: 0 0 10px;
+    color: #666;
+    font-size: 12px;
+    line-height: 18px;
+}
+.elx-script-control {
     display: inline-flex;
     align-items: center;
     gap: 10px;
 }
-.elx-interval-select {
-    padding: 5px 6px;
-    border: 1px solid #adadad;
-    background: #fff;
-    font-size: 13px;
-    color: #303030;
+.elx-switch {
+    position: relative;
+    display: inline-block;
+    width: 36px;
+    height: 20px;
+    margin: 0;
+}
+.elx-switch input { opacity: 0; width: 0; height: 0; }
+.elx-switch-slider {
+    position: absolute;
+    inset: 0;
+    background: #adadad;
+    border-radius: 20px;
     cursor: pointer;
-    min-width: 90px;
+    transition: background .15s;
 }
-.elx-interval-select:focus { outline: 1px solid #eb5202; border-color: #eb5202; }
-
-/* ── Inline save notice ───────────────────────────────────── */
-.elx-notify {
+.elx-switch-slider:before {
+    content: "";
+    position: absolute;
+    height: 16px;
+    width: 16px;
+    left: 2px;
+    top: 2px;
+    background: #fff;
+    border-radius: 50%;
+    transition: transform .15s;
+}
+.elx-switch input:checked + .elx-switch-slider { background: #eb5202; }
+.elx-switch input:checked + .elx-switch-slider:before { transform: translateX(16px); }
+.elx-switch input:disabled + .elx-switch-slider { opacity: .6; cursor: not-allowed; }
+.elx-script-status { font-weight: 600; min-width: 24px; }
+#elx-feed-notify,
+#elx-interval-notify,
+#elx-sale-qty-notify,
+#elx-script-notify,
+#elx-secret-msg,
+#elx-cred-msg,
+#elx-secret-modal-msg {
     display: none;
-    font-size: 12px;
-    padding: 3px 8px;
-    border-radius: 2px;
+    margin: 8px 0;
+    padding: 8px 10px;
+    font-size: 13px;
 }
-.elx-notify.success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
-.elx-notify.error   { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
-
-/* ══════════════════════════════════════════════════════════
-   API CREDENTIALS MODAL
-══════════════════════════════════════════════════════════ */
-#elx-cred-overlay {
+#elx-feed-notify.success,
+#elx-interval-notify.success,
+#elx-sale-qty-notify.success,
+#elx-script-notify.success,
+#elx-secret-msg.success,
+#elx-cred-msg.success,
+#elx-secret-modal-msg.success { background: #e5efe5; color: #006400; }
+#elx-feed-notify.error,
+#elx-interval-notify.error,
+#elx-sale-qty-notify.error,
+#elx-script-notify.error,
+#elx-secret-msg.error,
+#elx-cred-msg.error,
+#elx-secret-modal-msg.error { background: #fae5e5; color: #e22626; }
+#elx-cred-overlay,
+#elx-secret-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.5);
+    background: rgba(0,0,0,0.45);
     z-index: 9000;
 }
-#elx-cred-modal {
+#elx-cred-modal,
+#elx-secret-modal {
     display: none;
     position: fixed;
     top: 50%;
@@ -166,133 +254,74 @@ $isConnected  = $block->isConnected();
     background: #fff;
     width: 600px;
     max-width: calc(100vw - 40px);
-    padding: 20px 17px 20px;
+    padding: 18px 18px 16px;
     z-index: 9001;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.22);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    box-sizing: border-box;
 }
-#elx-cred-modal h3 {
-    margin: 0 0 5px;
-    line-height: 1.5;
-    color: #41362F;
-    font-weight: 400;
-    font-size: 20px;
+#elx-cred-modal h3,
+#elx-secret-modal h3 {
+    margin: 0 28px 6px 0;
+    color: #41362f;
+    font-weight: 600;
+    font-size: 18px;
     line-height: 24px;
 }
-#elx-cred-modal p {
-    line-height: 1.5;
-    color: #303030B2;
-    font-weight: 400;
-    font-size: 14px;
+#elx-cred-modal p,
+#elx-secret-modal p {
+    margin: 0 0 12px;
+    color: #666;
+    font-size: 13px;
     line-height: 20px;
 }
-#elx-cred-modal .elx-cred-close {
-    position: absolute;
-    top: 14px;
-    right: 16px;
-    background: none;
-    border: none;
-    font-size: 17px;
-    cursor: pointer;
-    color: #555;
-    line-height: 1;
-    padding: 0;
+.elx-cred-steps {
+    margin: 0 0 14px;
+    padding-left: 18px;
+    color: #303030;
+    font-size: 13px;
+    line-height: 20px;
 }
-#elx-cred-modal .elx-cred-close:hover { color: #000; }
-
-#elx-cred-modal .elx-cred-field {
-    margin-bottom: 18px;
-}
-#elx-cred-modal .elx-cred-field label {
+.elx-cred-steps li { margin-bottom: 6px; }
+.elx-cred-field { margin-bottom: 12px; }
+.elx-cred-field label {
     display: block;
     color: #303030;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
     font-weight: 600;
-    font-size: 14px;
-    line-height: 18px;
-
+    font-size: 13px;
 }
-#elx-cred-modal .elx-cred-field input {
+.elx-cred-field input {
     width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #ADADAD;
+    padding: 6px 10px;
+    border: 1px solid #adadad;
     font-size: 13px;
     color: #303030;
-    height: 34px;
+    height: 32px;
     box-shadow: none;
+    box-sizing: border-box;
 }
-#elx-cred-modal .elx-cred-field input:focus {
-    outline: none;
-    border-color: #eb5202;
-}
-
-#elx-cred-modal .elx-cred-actions {
+.elx-cred-field input:focus { outline: none; border-color: #eb5202; }
+.elx-cred-actions {
     display: flex;
-    gap: 15px;
-    margin-top: 22px;
+    gap: 10px;
+    margin-top: 16px;
     justify-content: flex-end;
 }
-#elx-cred-modal .elx-cred-save {
-    padding: 9px 22px;
-    background: #eb5202;
-    color: #fff;
-    border: none;
-    font-size: 13px;
-    font-weight: 600;
+.elx-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    border: 0;
+    background: transparent;
+    color: #303030;
+    font-size: 22px;
+    line-height: 1;
     cursor: pointer;
-    font-family: 'Open Sans', sans-serif;
-}
-#elx-cred-modal .elx-cred-save:hover { background: #d04800; }
-#elx-cred-modal .elx-cred-save:disabled { opacity: .6; cursor: not-allowed; }
-#elx-cred-modal .hr {
-    margin-top: 25px;
-}
-#elx-cred-modal .elx-cred-cancel {
-    padding: 9px 22px;
-    background: #514943;
-    color: #fff;
-    border: none;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    font-family: 'Open Sans', sans-serif;
-}
-#elx-cred-modal .elx-cred-cancel:hover { background: #333; }
-
-#elx-cred-msg {
-    margin-top: 12px;
-    font-size: 13px;
-    display: none;
-    padding: 8px 10px;
-    border-radius: 2px;
-}
-#elx-cred-msg.success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
-#elx-cred-msg.error   { background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; }
-
-/* ── Feed update notification ──────────────────────────── */
-#elx-feed-notify {
-    display: none;
-    border-radius: 3px;
-    font-weight: 400;
-    font-size: 14px;
-    line-height: 19px;
-}
-.elx-status-available {
-    font-weight: 700;
-    font-size: 13px;
-    line-height: 17.68px;
-    color: #008247;
-}
-#elx-feed-notify.error   { 
-    background: #fef2f2; 
-    border: 1px solid #fca5a5; 
-    color: #b91c1c; 
+    padding: 0 4px;
 }
 </style>
 
-<!-- ═══════════════════════════════════════
-     STORE INFO
-════════════════════════════════════════ -->
-<div class="elx-info-banner message message-success" id="elx-feed-notify"></div>
+<div id="elx-feed-notify"></div>
 
 <div class="elx-section">
     <div class="elx-section-header">
@@ -305,164 +334,212 @@ $isConnected  = $block->isConnected();
         </button>
     </div>
     <div class="elx-section-inner">
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Store Name:')) ?></span>
-        <span class="elx-row-value"><?= $escaper->escapeHtml($storeName ?: '—') ?></span>
-    </div>
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Owner Name:')) ?></span>
-        <span class="elx-row-value"><?= $escaper->escapeHtml($ownerName ?: '—') ?></span>
-    </div>
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Contact Email:')) ?></span>
-        <span class="elx-row-value"><?= $escaper->escapeHtml($contactEmail ?: '—') ?></span>
-    </div>
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Default Currency:')) ?></span>
-        <span class="elx-row-value"><?= $escaper->escapeHtml($currency ?: '—') ?></span>
-    </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Store Name')) ?></span>
+            <span class="elx-row-value"><?= $escaper->escapeHtml($storeName ?: '—') ?></span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Owner Name')) ?></span>
+            <span class="elx-row-value"><?= $escaper->escapeHtml($ownerName ?: '—') ?></span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Contact Email')) ?></span>
+            <span class="elx-row-value"><?= $escaper->escapeHtml($contactEmail ?: '—') ?></span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Default Currency')) ?></span>
+            <span class="elx-row-value"><?= $escaper->escapeHtml($currency ?: '—') ?></span>
+        </div>
     </div>
 </div>
 
-<!-- ═══════════════════════════════════════
-     FEED INFO
-════════════════════════════════════════ -->
-<div class="elx-section elx-section-feed-info">
+<div class="elx-section">
     <div class="elx-section-header">
         <h3><?= $escaper->escapeHtml(__('Feed Info')) ?></h3>
     </div>
     <div class="elx-section-inner">
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Feed Status:')) ?></span>
-        <span class="elx-row-value">
-            <?php if ($feedAvailable): ?>
-                <span class="elx-status-available"><?= $escaper->escapeHtml(__('Available')) ?></span>
-            <?php else: ?>
-                <span class="elx-status-unavailable"><?= $escaper->escapeHtml(__('Not Generated')) ?></span>
-            <?php endif; ?>
-        </span>
-    </div>
-
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Feed URL:')) ?></span>
-        <span class="elx-row-value">
-            <?php if ($feedAvailable): ?>
-                <span class="elx-feed-links">
-                    <a href="<?= $escaper->escapeUrl($feedUrl) ?>" target="_blank">
-                        <?= $escaper->escapeHtml(__('View JSON Feed')) ?>
-                        <?php // phpcs:disable Generic.Files.LineLength.TooLong ?>
-                        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M11.9445 2.77783C11.4843 2.77783 11.1112 3.15093 11.1112 3.61117C11.1112 4.0714 11.4843 4.4445 11.9445 4.4445H14.3771L8.85524 9.96635C8.52981 10.2918 8.52981 10.8194 8.85524 11.1449C9.18068 11.4703 9.70832 11.4703 10.0338 11.1449L15.5556 5.62301V8.05561C15.5556 8.51585 15.9287 8.88894 16.3889 8.88894C16.8492 8.88894 17.2223 8.51585 17.2223 8.05561V3.61117C17.2223 3.15093 16.8492 2.77783 16.3889 2.77783H11.9445Z" fill="#007BDB"/>
-                            <path d="M15.5556 11.0749C15.5556 10.6147 15.1825 10.2416 14.7223 10.2416C14.262 10.2416 13.8889 10.6147 13.8889 11.0749V14.1667C13.8889 14.9338 13.2671 15.5556 12.5001 15.5556H5.83339C5.06632 15.5556 4.4445 14.9338 4.4445 14.1667L4.4445 7.50005C4.4445 6.73299 5.06633 6.11117 5.83339 6.11117L8.92517 6.11117C9.38541 6.11117 9.75851 5.73807 9.75851 5.27783C9.75851 4.81759 9.38541 4.4445 8.92517 4.4445L5.83339 4.4445C4.14585 4.4445 2.77783 5.81252 2.77783 7.50005V14.1667C2.77783 15.8543 4.14585 17.2223 5.83339 17.2223H12.5001C14.1876 17.2223 15.5556 15.8543 15.5556 14.1667V11.0749Z" fill="#007BDB"/>
-                        </svg>
-                        <?php // phpcs:enable Generic.Files.LineLength.TooLong ?>
-                    </a>
-                  
-                    <a href="#" id="elx-copy-feed-url" data-url="<?= $escaper->escapeUrl($feedUrl) ?>">
-                        <?= $escaper->escapeHtml(__('Copy Feed URL')) ?>
-                        <?php // phpcs:disable Generic.Files.LineLength.TooLong ?>
-                        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M5.3335 5.33325V3.46659C5.3335 2.71985 5.3335 2.34648 5.47882 2.06126C5.60665 1.81038 5.81063 1.60641 6.06151 1.47858C6.34672 1.33325 6.72009 1.33325 7.46683 1.33325H12.5335C13.2802 1.33325 13.6536 1.33325 13.9388 1.47858C14.1897 1.60641 14.3937 1.81038 14.5215 2.06126C14.6668 2.34648 14.6668 2.71985 14.6668 3.46659V8.53325C14.6668 9.27999 14.6668 9.65336 14.5215 9.93857C14.3937 10.1895 14.1897 10.3934 13.9388 10.5213C13.6536 10.6666 13.2802 10.6666 12.5335 10.6666H10.6668M3.46683 14.6666H8.5335C9.28023 14.6666 9.6536 14.6666 9.93882 14.5213C10.1897 14.3934 10.3937 14.1895 10.5215 13.9386C10.6668 13.6534 10.6668 13.28 10.6668 12.5333V7.46658C10.6668 6.71985 10.6668 6.34648 10.5215 6.06126C10.3937 5.81038 10.1897 5.60641 9.93882 5.47858C9.6536 5.33325 9.28023 5.33325 8.5335 5.33325H3.46683C2.72009 5.33325 2.34672 5.33325 2.06151 5.47858C1.81063 5.60641 1.60665 5.81038 1.47882 6.06126C1.3335 6.34648 1.3335 6.71985 1.3335 7.46658V12.5333C1.3335 13.28 1.3335 13.6534 1.47882 13.9386C1.60665 14.1895 1.81063 14.3934 2.06151 14.5213C2.34672 14.6666 2.72009 14.6666 3.46683 14.6666Z" stroke="#007BDB" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                        <?php // phpcs:enable Generic.Files.LineLength.TooLong ?>
-                    </a>
-                </span>
-            <?php else: ?>
-                <span style="color:#aaa">—</span>
-            <?php endif; ?>
-        </span>
-    </div>
-
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Last Updated:')) ?></span>
-        <span class="elx-row-value"><?= $escaper->escapeHtml($lastUpdated) ?></span>
-    </div>
-
-    <div class="elx-row">
-        <span class="elx-row-label"><?= $escaper->escapeHtml(__('Update Interval:')) ?></span>
-        <span class="elx-row-value">
-            <span class="elx-interval-wrap">
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Feed Status')) ?></span>
+            <span class="elx-row-value">
+                <?php if ($feedAvailable): ?>
+                    <span class="elx-ok"><?= $escaper->escapeHtml(__('Available')) ?></span>
+                <?php else: ?>
+                    <?= $escaper->escapeHtml(__('Not Generated')) ?>
+                <?php endif; ?>
+            </span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Feed URL')) ?></span>
+            <span class="elx-row-value elx-links">
+                <?php if ($feedAvailable): ?>
+                    <a href="<?= $escaper->escapeUrl($feedUrl) ?>" target="_blank"><?= $escaper->escapeHtml(__('View JSON Feed')) ?></a>
+                    <a href="#" id="elx-copy-feed-url" data-url="<?= $escaper->escapeUrl($feedUrl) ?>"><?= $escaper->escapeHtml(__('Copy Feed URL')) ?></a>
+                <?php else: ?>
+                    —
+                <?php endif; ?>
+            </span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Last Updated')) ?></span>
+            <span class="elx-row-value"><?= $escaper->escapeHtml($lastUpdated) ?></span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Update Interval')) ?></span>
+            <span class="elx-row-value">
                 <select id="elx-interval-select"
                         class="elx-interval-select"
                         data-url="<?= $escaper->escapeUrl($saveIntervalUrl) ?>">
                     <?php foreach ($intervalOptions as $val => $label): ?>
-                        <option value="<?= $escaper->escapeHtmlAttr($val) ?>"
-                            <?= ($interval === $val) ? 'selected' : '' ?>>
+                        <option value="<?= $escaper->escapeHtmlAttr($val) ?>"<?= ($interval === $val) ? ' selected' : '' ?>>
                             <?= $escaper->escapeHtml($label) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
-                <span id="elx-interval-notify" class="elx-notify"></span>
+                <div id="elx-interval-notify"></div>
             </span>
-        </span>
-    </div>
+        </div>
     </div>
 </div>
 
-<!-- ═══════════════════════════════════════
-     ORDER DATA
-════════════════════════════════════════ -->
 <div id="order-data" class="elx-section">
     <div class="elx-section-header">
         <h3><?= $escaper->escapeHtml(__('Order Data')) ?></h3>
-        <button type="button"
-                id="elx-open-cred-btn"
-                class="elx-btn-orange">
-            <?= $escaper->escapeHtml(__('API Credentials')) ?>
+        <button type="button" id="elx-open-cred-btn" class="elx-btn-orange">
+            <?= $escaper->escapeHtml(__('Access Token')) ?>
         </button>
     </div>
 </div>
 
-<!-- ═══════════════════════════════════════
-     API CREDENTIALS MODAL
-════════════════════════════════════════ -->
-<div id="elx-cred-overlay"></div>
-
-<div id="elx-cred-modal">
-    <button class="elx-cred-close" type="button" id="elx-close-cred-btn" aria-label="Close">&#x2715;</button>
-
-    <h3>
-        <?= $escaper->escapeHtml(__('Connect Order Data')) ;?>
-    </h3>
-    <p>
-        <?= $escaper->escapeHtml(__('Provide your API credentials to allow ELX Chatbot to access order information.')) ;?>
+<div id="elx-script-section" class="elx-section elx-secret-stack">
+    <div class="elx-section-header">
+        <h3><?= $escaper->escapeHtml(__('Chatbot script')) ?></h3>
+    </div>
+    <p class="elx-secret-copy">
+        <?= $escaper->escapeHtml(__('This adds or removes the ELX chatbot script on the storefront. The product feed and order lookup stay connected.')) ?>
     </p>
+    <div class="elx-section-inner">
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Status')) ?></span>
+            <span class="elx-row-value">
+                <span class="elx-script-control">
+                    <label class="elx-switch">
+                        <input type="checkbox"
+                               id="elx-script-toggle"
+                               data-url="<?= $escaper->escapeUrl($saveScriptUrl) ?>"
+                               <?= $scriptEnabled ? 'checked' : '' ?> />
+                        <span class="elx-switch-slider"></span>
+                    </label>
+                    <span id="elx-script-status" class="elx-script-status">
+                        <?= $escaper->escapeHtml($scriptEnabled ? __('On') : __('Off')) ?>
+                    </span>
+                    <span id="elx-script-notify"></span>
+                </span>
+            </span>
+        </div>
+    </div>
+</div>
 
-    <div class="elx-cred-field">
-        <label for="elx-consumer-key"><?= $escaper->escapeHtml(__('Consumer Key')) ?></label>
-        <input type="text" id="elx-consumer-key" autocomplete="off" />
+<div id="elx-secret-section" class="elx-section elx-secret-stack">
+    <div class="elx-section-header">
+        <h3><?= $escaper->escapeHtml(__('ELX secret')) ?></h3>
     </div>
-    <div class="elx-cred-field">
-        <label for="elx-consumer-secret"><?= $escaper->escapeHtml(__('Consumer Secret')) ?></label>
-        <input type="text" id="elx-consumer-secret" autocomplete="off" />
+    <p class="elx-secret-copy">
+        <?= $escaper->escapeHtml(__('This is the secret from the ELX platform that you pasted when connecting the store.')) ?>
+    </p>
+    <div class="elx-secret-actions">
+        <button type="button" id="elx-open-secret" class="elx-btn-orange">
+            <?= $escaper->escapeHtml(__('Update ELX secret')) ?>
+        </button>
+        <button type="button"
+                id="elx-disconnect"
+                class="elx-btn-danger"
+                data-url="<?= $escaper->escapeUrl($disconnectUrl) ?>">
+            <?= $escaper->escapeHtml(__('Disconnect')) ?>
+        </button>
     </div>
+    <div id="elx-secret-msg"></div>
+</div>
+
+<details id="elx-advanced-section" class="elx-section elx-advanced"<?= $saleQtyAttribute !== '' ? ' open' : '' ?>>
+    <summary class="elx-advanced-summary">
+        <h3><?= $escaper->escapeHtml(__('Advanced settings')) ?></h3>
+        <span class="elx-advanced-hint"><?= $escaper->escapeHtml(__('Optional. Most stores leave these as they are.')) ?></span>
+    </summary>
+    <div class="elx-section-inner">
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Sale quantity attribute')) ?></span>
+            <span class="elx-row-value">
+                <input id="elx-sale-qty-attribute"
+                       class="elx-sale-qty-input"
+                       type="text"
+                       name="elx_sale_qty_attribute"
+                       value="<?= $escaper->escapeHtmlAttr($saleQtyAttribute) ?>"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Not set')) ?>"
+                       autocomplete="off"
+                       autocorrect="off"
+                       autocapitalize="off"
+                       spellcheck="false"
+                       readonly="readonly"
+                       data-url="<?= $escaper->escapeUrl($saveSaleQtyUrl) ?>" />
+                <button type="button" id="elx-save-sale-qty" class="elx-btn-orange">
+                    <?= $escaper->escapeHtml(__('Save')) ?>
+                </button>
+                <div id="elx-sale-qty-notify"></div>
+            </span>
+        </div>
+        <p class="elx-sale-qty-help">
+            <?= $escaper->escapeHtml(__('Leave this empty if your catalog price is the price a customer pays. Use it only when the catalog price is for one unit but the product is sold in a pack or roll: enter the code of the product attribute that holds the pack size, for example measurement_sold_in_size. The feed price is then the unit price multiplied by that size, so 1.00 with a pack size of 25 becomes 25.00. Products with no pack size, or a value that is not a number, keep the catalog price. After saving, click Update Product Feed.')) ?>
+        </p>
+    </div>
+</details>
+
+<div id="elx-cred-overlay"></div>
+<div id="elx-cred-modal">
+    <button type="button" id="elx-close-cred-btn" class="elx-modal-close" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">&times;</button>
+    <h3><?= $escaper->escapeHtml(__('Connect Order Data')) ?></h3>
+    <p><?= $escaper->escapeHtml(__('Order lookup uses the Access Token from a Magento integration. Consumer Key, Consumer Secret, and Access Token Secret are not required.')) ?></p>
+    <ol class="elx-cred-steps">
+        <li><?= $escaper->escapeHtml(__('Go to Stores > Configuration > Services > OAuth > Consumer Settings and set Allow OAuth Access Tokens to be used as standalone Bearer tokens to Yes.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Go to System > Extensions > Integrations and click Add New Integration.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('On the API tab, set Resource Access to Custom and select ELX Chatbot > Order API Access.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Save the integration, then click Activate and Allow.')) ?></li>
+        <li><?= $escaper->escapeHtml(__('Copy Access Token from the integration tokens screen and paste it below.')) ?></li>
+    </ol>
     <div class="elx-cred-field">
         <label for="elx-access-token">
-            <?= $escaper->escapeHtml(__('Access Token')) ?> <span style="color:#b91c1c;">*</span>
+            <?= $escaper->escapeHtml(__('Access Token')) ?> <span style="color:#e22626;">*</span>
         </label>
-        <input type="text" id="elx-access-token" autocomplete="off" required />
+        <input type="text" id="elx-access-token" autocomplete="off" />
     </div>
-    <div class="elx-cred-field">
-        <label for="elx-access-token-secret"><?= $escaper->escapeHtml(__('Access Token Secret')) ?></label>
-        <input type="text" id="elx-access-token-secret" autocomplete="off" />
-    </div>
-
     <div id="elx-cred-msg"></div>
-    <div class="hr"></div>
-
     <div class="elx-cred-actions">
-        
-        <button type="button" id="elx-cancel-cred-btn" class="elx-cred-cancel">
-            <?= $escaper->escapeHtml(__('Cancel')) ?>
-        </button>
-        <button type="button" id="elx-save-cred-btn" class="elx-cred-save"
-                data-url="<?= $escaper->escapeUrl($saveCredentialsUrl) ?>">
+        <button type="button" id="elx-cancel-cred-btn" class="elx-cred-cancel"><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+        <button type="button" id="elx-save-cred-btn" class="elx-cred-save" data-url="<?= $escaper->escapeUrl($saveCredentialsUrl) ?>">
             <?= $escaper->escapeHtml(__('Update')) ?>
         </button>
     </div>
 </div>
 
-<script>
+<div id="elx-secret-overlay"></div>
+<div id="elx-secret-modal">
+    <h3><?= $escaper->escapeHtml(__('Update ELX secret')) ?></h3>
+    <p><?= $escaper->escapeHtml(__('Paste the new secret from your ELX Chatbot dashboard. This replaces the one used to connect this store.')) ?></p>
+    <div class="elx-cred-field">
+        <label for="elx-new-secret">
+            <?= $escaper->escapeHtml(__('ELX secret')) ?> <span style="color:#e22626;">*</span>
+        </label>
+        <input type="password" id="elx-new-secret" autocomplete="off" />
+    </div>
+    <div id="elx-secret-modal-msg"></div>
+    <div class="elx-cred-actions">
+        <button type="button" id="elx-cancel-secret" class="elx-cred-cancel"><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+        <button type="button" id="elx-save-secret" class="elx-cred-save" data-url="<?= $escaper->escapeUrl($updateSecretUrl) ?>">
+            <?= $escaper->escapeHtml(__('Update')) ?>
+        </button>
+    </div>
+</div>
+
+<?php ob_start(); ?>
 require(['jquery', 'mage/translate'], function ($) {
 
     // ── Modal open / close ────────────────────────────────────
@@ -478,19 +555,109 @@ require(['jquery', 'mage/translate'], function ($) {
     $('#elx-close-cred-btn, #elx-cancel-cred-btn').on('click', closeModal);
     $('#elx-cred-overlay').on('click', closeModal);
 
+    function openSecretModal() {
+        $('#elx-secret-overlay, #elx-secret-modal').show();
+        $('#elx-secret-modal-msg').hide().removeClass('success error');
+        $('#elx-new-secret').val('').trigger('focus');
+    }
+    function closeSecretModal() {
+        $('#elx-secret-overlay, #elx-secret-modal').hide();
+    }
+
+    $('#elx-open-secret').on('click', openSecretModal);
+    $('#elx-cancel-secret').on('click', closeSecretModal);
+    $('#elx-secret-overlay').on('click', closeSecretModal);
+
     // Close on Escape key
     $(document).on('keydown', function (e) {
-        if (e.key === 'Escape') { closeModal(); }
+        if (e.key === 'Escape') {
+            closeModal();
+            closeSecretModal();
+        }
+    });
+
+    $('#elx-save-secret').on('click', function () {
+        var btn = $(this);
+        var msgEl = $('#elx-secret-modal-msg');
+        var secret = $.trim($('#elx-new-secret').val());
+
+        msgEl.hide().removeClass('success error');
+        if (!secret) {
+            msgEl.addClass('error').text($.mage.__('ELX secret is required.')).show();
+            return;
+        }
+
+        btn.prop('disabled', true).text($.mage.__('Saving…'));
+        $.ajax({
+            url: btn.data('url'),
+            type: 'POST',
+            dataType: 'json',
+            data: { form_key: window.FORM_KEY, secret_key: secret },
+            success: function (res) {
+                btn.prop('disabled', false).text($.mage.__('Update'));
+                if (res && res.success) {
+                    msgEl.addClass('success')
+                         .text(res.message || $.mage.__('ELX secret updated.'))
+                         .show();
+                    setTimeout(function () { window.location.reload(); }, 900);
+                } else {
+                    msgEl.addClass('error')
+                         .text((res && res.message) || $.mage.__('Could not update the ELX secret.'))
+                         .show();
+                }
+            },
+            error: function (xhr) {
+                btn.prop('disabled', false).text($.mage.__('Update'));
+                var msg = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : $.mage.__('Network error. Please try again.');
+                msgEl.addClass('error').text(msg).show();
+            }
+        });
+    });
+
+    $('#elx-disconnect').on('click', function () {
+        var btn = $(this);
+        var msgEl = $('#elx-secret-msg');
+        if (!window.confirm($.mage.__('Remove the ELX secret stored for this store? You can connect again with a different one.'))) {
+            return;
+        }
+
+        btn.prop('disabled', true);
+        msgEl.hide().removeClass('success error');
+        $.ajax({
+            url: btn.data('url'),
+            type: 'POST',
+            dataType: 'json',
+            data: { form_key: window.FORM_KEY },
+            success: function (res) {
+                btn.prop('disabled', false);
+                if (res && res.success) {
+                    msgEl.addClass('success')
+                         .text(res.message || $.mage.__('ELX secret removed. Connect again with a different one.'))
+                         .show();
+                    setTimeout(function () { window.location.reload(); }, 900);
+                } else {
+                    msgEl.addClass('error')
+                         .text((res && res.message) || $.mage.__('Could not remove the access token.'))
+                         .show();
+                }
+            },
+            error: function (xhr) {
+                btn.prop('disabled', false);
+                var msg = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : $.mage.__('Network error. Please try again.');
+                msgEl.addClass('error').text(msg).show();
+            }
+        });
     });
 
     // ── Save credentials ──────────────────────────────────────
     $('#elx-save-cred-btn').on('click', function () {
         var btn             = $(this);
         var saveUrl         = btn.data('url');
-        var consumerKey     = $.trim($('#elx-consumer-key').val());
-        var consumerSecret  = $.trim($('#elx-consumer-secret').val());
         var accessToken     = $.trim($('#elx-access-token').val());
-        var accessTokenSecret = $.trim($('#elx-access-token-secret').val());
         var msgEl           = $('#elx-cred-msg');
 
         msgEl.hide().removeClass('success error');
@@ -509,11 +676,8 @@ require(['jquery', 'mage/translate'], function ($) {
             type: 'POST',
             dataType: 'json',
             data: {
-                form_key:             window.FORM_KEY,
-                consumer_key:         consumerKey,
-                consumer_secret:      consumerSecret,
-                access_token:         accessToken,
-                access_token_secret:  accessTokenSecret
+                form_key:     window.FORM_KEY,
+                access_token: accessToken
             },
             success: function (res) {
                 btn.prop('disabled', false).text($.mage.__('Update'));
@@ -521,7 +685,7 @@ require(['jquery', 'mage/translate'], function ($) {
                     msgEl.addClass('success')
                          .text(res.message || $.mage.__('Credentials saved successfully.'))
                          .show();
-                    $('#elx-consumer-key, #elx-consumer-secret, #elx-access-token, #elx-access-token-secret').val('');
+                    $('#elx-access-token').val('');
                 } else {
                     msgEl.addClass('error')
                          .text((res && res.message) || $.mage.__('Failed to save credentials.'))
@@ -591,6 +755,75 @@ require(['jquery', 'mage/translate'], function ($) {
         }
     });
 
+    // ── Storefront script switch ──────────────────────────────
+    $('#elx-script-toggle').on('change', function () {
+        var toggle = $(this);
+        var notify = $('#elx-script-notify');
+        var status = $('#elx-script-status');
+        var enabled = toggle.is(':checked') ? '1' : '0';
+
+        toggle.prop('disabled', true);
+        notify.removeClass('success error').hide();
+
+        $.ajax({
+            url: toggle.data('url'),
+            type: 'POST',
+            dataType: 'json',
+            data: { enabled: enabled, form_key: window.FORM_KEY },
+            success: function (res) {
+                toggle.prop('disabled', false);
+                if (res && res.success) {
+                    status.text(enabled === '1' ? $.mage.__('On') : $.mage.__('Off'));
+                    notify.addClass('success').text(res.message || $.mage.__('Saved!')).show();
+                } else {
+                    toggle.prop('checked', enabled !== '1');
+                    notify.addClass('error').text((res && res.message) || $.mage.__('Save failed.')).show();
+                }
+                setTimeout(function () { notify.fadeOut(); }, 3000);
+            },
+            error: function () {
+                toggle.prop('disabled', false);
+                toggle.prop('checked', enabled !== '1');
+                notify.addClass('error').text($.mage.__('Network error.')).show();
+                setTimeout(function () { notify.fadeOut(); }, 3000);
+            }
+        });
+    });
+
+    // ── Sale quantity attribute ───────────────────────────────
+    // Readonly until focus stops the browser from autofilling this field and hiding the placeholder.
+    $('#elx-sale-qty-attribute').on('focus', function () {
+        $(this).prop('readonly', false);
+    });
+
+    $('#elx-save-sale-qty').on('click', function () {
+        var btn    = $(this);
+        var input  = $('#elx-sale-qty-attribute');
+        var notify = $('#elx-sale-qty-notify');
+
+        btn.prop('disabled', true);
+        notify.removeClass('success error').hide();
+
+        $.ajax({
+            url: input.data('url'),
+            type: 'POST',
+            dataType: 'json',
+            data: { sale_qty_attribute: $.trim(input.val()), form_key: window.FORM_KEY },
+            success: function (res) {
+                btn.prop('disabled', false);
+                if (res && res.success) {
+                    notify.addClass('success').text(res.message || $.mage.__('Saved!')).show();
+                } else {
+                    notify.addClass('error').text((res && res.message) || $.mage.__('Save failed.')).show();
+                }
+            },
+            error: function () {
+                btn.prop('disabled', false);
+                notify.addClass('error').text($.mage.__('Network error.')).show();
+            }
+        });
+    });
+
     // ── Update Interval ───────────────────────────────────────
     $('#elx-interval-select').on('change', function () {
         var select  = $(this);
@@ -622,5 +855,6 @@ require(['jquery', 'mage/translate'], function ($) {
         });
     });
 });
-</script>
+<?php $elxScript = ob_get_clean(); ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $elxScript, false) ?>
 <?php endif; ?>

@@ -4,34 +4,32 @@ declare(strict_types=1);
 
 namespace Elx\Chatbot\Block\Adminhtml\Index;
 
+use Elx\Chatbot\Model\FeedGenerator;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Framework\Exception\FileSystemException;
-use Magento\Framework\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem\Driver\File as FileDriver;
-use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\ScopeInterface;
 
 class Info extends Template
 {
     private const XML_PATH_UPDATE_INTERVAL = 'elxchatbot/feed/update_interval';
+    private const XML_PATH_SALE_QTY_ATTRIBUTE = 'elxchatbot/feed/sale_qty_attribute';
     private const XML_PATH_SECRET_KEY      = 'elxchatbot/registration/secret_key';
-    private const FEED_FILENAME            = 'feed.json';
+    private const XML_PATH_SCRIPT_ENABLED  = 'elxchatbot/registration/script_enabled';
 
     /**
      * @param Context $context
      * @param SettingsRepository $settingsRepository
-     * @param DirectoryList $directoryList
-     * @param StoreManagerInterface $storeManager
+     * @param FeedGenerator $feedGenerator
      * @param FileDriver $fileDriver
      * @param array $data
      */
     public function __construct(
         Context $context,
         private readonly SettingsRepository $settingsRepository,
-        private readonly DirectoryList $directoryList,
-        private readonly StoreManagerInterface $storeManager,
+        private readonly FeedGenerator $feedGenerator,
         private readonly FileDriver $fileDriver,
         array $data = []
     ) {
@@ -98,7 +96,7 @@ class Info extends Template
      */
     private function getFeedPath(): string
     {
-        return $this->directoryList->getPath('pub') . '/feeds/' . self::FEED_FILENAME;
+        return $this->feedGenerator->getFeedFilePath();
     }
 
     /**
@@ -122,7 +120,7 @@ class Info extends Template
      */
     public function getFeedUrl(): string
     {
-        return $this->storeManager->getStore()->getBaseUrl() . 'feeds/' . self::FEED_FILENAME;
+        return $this->feedGenerator->getFeedUrl();
     }
 
     /**
@@ -201,6 +199,42 @@ class Info extends Template
     }
 
     /**
+     * Product attribute code that stores how many units one sale includes.
+     *
+     * @return string
+     */
+    public function getSaleQtyAttribute(): string
+    {
+        return $this->settingsRepository->getValue(self::XML_PATH_SALE_QTY_ATTRIBUTE);
+    }
+
+    /**
+     * Returns URL for saving the sale quantity attribute code.
+     *
+     * @return string
+     */
+    public function getSaveSaleQtyUrl(): string
+    {
+        return $this->getUrl('elxchatbot/index/saveSaleQty');
+    }
+
+    /**
+     * The storefront script is on unless an admin has turned the switch off.
+     */
+    public function isScriptEnabled(): bool
+    {
+        return $this->settingsRepository->getValue(self::XML_PATH_SCRIPT_ENABLED) !== '0';
+    }
+
+    /**
+     * Returns URL for the storefront script switch.
+     */
+    public function getSaveScriptUrl(): string
+    {
+        return $this->getUrl('elxchatbot/index/saveScript');
+    }
+
+    /**
      * Returns URL for the API credentials save action.
      *
      * @return string
@@ -208,6 +242,26 @@ class Info extends Template
     public function getApiCredentialsSaveUrl(): string
     {
         return $this->getUrl('elxchatbot/order/savecredentials');
+    }
+
+    /**
+     * Returns URL for replacing the connected ELX secret.
+     *
+     * @return string
+     */
+    public function getUpdateSecretUrl(): string
+    {
+        return $this->getUrl('elxchatbot/index/secret');
+    }
+
+    /**
+     * Returns URL for disconnecting the store from ELX Chatbot.
+     *
+     * @return string
+     */
+    public function getDisconnectUrl(): string
+    {
+        return $this->getUrl('elxchatbot/index/disconnect');
     }
 
     /**

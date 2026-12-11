@@ -11,7 +11,7 @@ use Magento\Framework\View\Element\Template\Context;
 class ChatbotScript extends Template
 {
     private const XML_PATH_BOT_ID = 'elxchatbot/registration/bot_id';
-    private const XML_PATH_SCRIPT_URL = 'elxchatbot/registration/script_url';
+    private const XML_PATH_SCRIPT_ENABLED = 'elxchatbot/registration/script_enabled';
     private const DEFAULT_CHATBOT_SCRIPT_URL = 'https://script.elxchatbot.ai/chatBot.js';
 
     /**
@@ -33,33 +33,38 @@ class ChatbotScript extends Template
      * Return the full chatbot script URL (chatBot.js?botid=...) if a bot_id
      * is configured, otherwise an empty string.
      *
+     * The URL is built here on every render rather than read from a saved
+     * value, so a script host saved by an older build is never served.
+     *
      * @return string
      */
     public function getScriptUrl(): string
     {
-        $botId = $this->settingsRepository->getValue(self::XML_PATH_BOT_ID);
+        $botId = trim($this->settingsRepository->getValue(self::XML_PATH_BOT_ID));
 
-        if (!$botId) {
+        if ($botId === '') {
             return '';
         }
 
-        $configuredUrl = $this->settingsRepository->getValue(self::XML_PATH_SCRIPT_URL);
-
-        if ($configuredUrl) {
-            return $configuredUrl;
-        }
-
-        return self::DEFAULT_CHATBOT_SCRIPT_URL . '?botid=' . $botId;
+        return self::DEFAULT_CHATBOT_SCRIPT_URL . '?botid=' . rawurlencode($botId);
     }
 
     /**
-     * Only render the block when a bot_id is configured.
+     * The storefront script is on unless an admin has turned the switch off.
+     */
+    public function isScriptEnabled(): bool
+    {
+        return $this->settingsRepository->getValue(self::XML_PATH_SCRIPT_ENABLED) !== '0';
+    }
+
+    /**
+     * Only render the block when the switch is on and a bot_id is configured.
      *
      * @return string
      */
     protected function _toHtml(): string
     {
-        if ($this->getScriptUrl() === '') {
+        if (!$this->isScriptEnabled() || $this->getScriptUrl() === '') {
             return '';
         }
 

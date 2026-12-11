@@ -9,6 +9,10 @@
             <module name="Magento_ConfigurableProduct"/>
             <module name="Magento_Backend"/>
             <module name="Magento_Webapi"/>
+            <module name="Magento_Store"/>
+            <module name="Magento_Eav"/>
+            <module name="Magento_Directory"/>
+            <module name="Magento_Shipping"/>
         </sequence>
     </module>
 </config>

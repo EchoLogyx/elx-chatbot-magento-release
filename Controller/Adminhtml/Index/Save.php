@@ -21,7 +21,6 @@ class Save extends Action
     public const ADMIN_RESOURCE = 'Elx_Chatbot::chatbot';
 
     private const DEFAULT_REGISTER_URL = 'https://laravel-plugin.elxchatbot.ai/api/v1/stores';
-    private const DEFAULT_CHATBOT_SCRIPT_URL = 'https://script.elxchatbot.ai/chatBot.js';
 
     private const XML_PATH_SECRET_KEY  = 'elxchatbot/registration/secret_key';
     private const XML_PATH_INSTALL_ID   = 'elxchatbot/registration/install_id';
@@ -119,10 +118,8 @@ class Save extends Action
                 $botId = $responseData['data']['store']['bot_id'] ?? null;
                 if ($botId) {
                     $this->settingsRepository->saveValue(self::XML_PATH_BOT_ID, $botId);
-                    $this->settingsRepository->saveValue(
-                        self::XML_PATH_SCRIPT_URL,
-                        self::DEFAULT_CHATBOT_SCRIPT_URL . '?botid=' . $botId
-                    );
+                    // The storefront builds the script URL from bot_id; drop any URL an older build saved.
+                    $this->settingsRepository->deleteValue(self::XML_PATH_SCRIPT_URL);
                 }
 
                 return $result->setData([

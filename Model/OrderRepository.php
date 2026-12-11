@@ -7,17 +7,24 @@ namespace Elx\Chatbot\Model;
 use DateTime;
 use Exception;
 use Elx\Chatbot\Api\OrderInterface;
-use Magento\Sales\Api\OrderRepositoryInterface;
+use Magento\Directory\Model\CountryFactory;
+use Magento\Framework\Phrase;
 use Magento\Sales\Model\Order;
+use Magento\Sales\Model\Order\Shipment\Track;
 use Magento\Sales\Model\ResourceModel\Order\CollectionFactory;
+use Magento\Shipping\Helper\Data as ShippingHelper;
 
 class OrderRepository implements OrderInterface
 {
     /**
      * @param CollectionFactory $orderCollectionFactory
+     * @param CountryFactory $countryFactory
+     * @param ShippingHelper $shippingHelper
      */
     public function __construct(
-        private readonly CollectionFactory $orderCollectionFactory
+        private readonly CollectionFactory $orderCollectionFactory,
+        private readonly CountryFactory $countryFactory,
+        private readonly ShippingHelper $shippingHelper
     ) {
     }
 
@@ -37,19 +44,26 @@ class OrderRepository implements OrderInterface
         }
 
         if ($orderId !== '') {
+            // An order number alone is easy to guess, so it must come with the
+            // email the order was placed with. A wrong email gets the same answer
+            // as a missing order, so the reply never confirms an order exists.
+            if ($email === '') {
+                return [
+                    'success' => false,
+                    'message' => 'An "email" is required with "order_id".',
+                ];
+            }
+
             $order = $this->findOrderByIncrementId($orderId);
 
-            if (!$order) {
+            if (!$order || !$this->emailMatches($order, $email)) {
                 return [
                     'success' => false,
                     'message' => 'Order not found for the provided order_id.',
                 ];
             }
 
-            return [
-                'success' => true,
-                'order'   => $this->formatOrder($order),
-            ];
+            return $this->formatOrder($order);
         }
 
         $orders = $this->findOrdersByEmail($email);
@@ -91,6 +105,20 @@ class OrderRepository implements OrderInterface
     }
 
     /**
+     * Whether the order was placed with this email (case-insensitive).
+     *
+     * @param Order $order
+     * @param string $email
+     * @return bool
+     */
+    private function emailMatches(Order $order, string $email): bool
+    {
+        $orderEmail = trim((string) $order->getCustomerEmail());
+
+        return $orderEmail !== '' && strcasecmp($orderEmail, $email) === 0;
+    }
+
+    /**
      * Find all orders associated with a customer email, newest first.
      *
      * @param string $email
@@ -113,23 +141,24 @@ class OrderRepository implements OrderInterface
      */
     private function formatOrder(Order $order): array
     {
+        $currency = (string) ($order->getOrderCurrencyCode() ?: $order->getGlobalCurrencyCode());
+
         return [
-            'order_id'         => (int)$order->getId(),
+            'order_id'         => (int) $order->getId(),
             'order_name'       => '#' . $order->getIncrementId(),
-            'customer_email'   => $order->getCustomerEmail(),
-            'order_status'     => $order->getStatus(),
-            'created_at'       => $this->formatDate((string)$order->getCreatedAt()),
-            'subtotal_price'   => $this->formatPrice(
-                (float)$order->getSubtotal(),
-                (string)$order->getGlobalCurrencyCode()
-            ),
+            'customer_email'   => (string) $order->getCustomerEmail(),
+            'order_status'     => $this->statusLabel($order),
+            'created_at'       => $this->formatDate((string) $order->getCreatedAt()),
+            'subtotal_price'   => number_format((float) $order->getSubtotal(), 4, '.', '') . ' ' . $currency,
             'payment_status'   => $this->getPaymentStatus($order),
-            'is_refundable'    => $order->canCreditmemo(),
+            'is_refundable'    => (bool) $order->canCreditmemo(),
             'shipping_address' => $this->formatShippingAddress($order),
             'zip'              => $this->getZipCode($order),
             'line_items'       => $this->buildLineItems($order),
             'tracking_info'    => $this->buildTrackingInfo($order),
-            'cancelled_at'     => $order->getCancelledAt(),
+            'cancelled_at'     => $order->getState() === Order::STATE_CANCELED
+                ? $this->formatDate((string) $order->getUpdatedAt())
+                : null,
         ];
     }
 
@@ -145,12 +174,12 @@ class OrderRepository implements OrderInterface
 
         foreach ($order->getAllVisibleItems() as $item) {
             $lineItems[] = [
-                'id'         => (string)$item->getItemId(),
-                'product_id' => (string)$item->getProductId(),
-                'name'       => $item->getName(),
-                'quantity'   => (int)$item->getQtyOrdered(),
-                'price'      => number_format((float)$item->getPrice(), 2, '.', ''),
-                'sku'        => $item->getSku(),
+                'id'         => (string) $item->getItemId(),
+                'product_id' => (string) $item->getProductId(),
+                'name'       => (string) $item->getName(),
+                'quantity'   => (int) $item->getQtyOrdered(),
+                'price'      => number_format((float) $item->getPrice(), 2, '.', ''),
+                'sku'        => (string) $item->getSku(),
             ];
         }
 
@@ -170,11 +199,11 @@ class OrderRepository implements OrderInterface
         foreach ($order->getShipmentsCollection() as $shipment) {
             foreach ($shipment->getAllTracks() as $track) {
                 $trackingInfo[] = [
-                    'tracking_number'  => $track->getTrackNumber(),
-                    'tracking_carrier' => $track->getCarrierCode() ?: '',
-                    'tracking_link'    => $track->getTrackingUrl() ?: '',
-                    'date_created'     => $this->formatDate((string)$shipment->getCreatedAt()),
-                    'shipping_method'  => $order->getShippingMethod() ?: '',
+                    'tracking_number'  => (string) $track->getTrackNumber(),
+                    'tracking_carrier' => (string) ($track->getCarrierCode() ?: ''),
+                    'tracking_link'    => $this->trackingLink($track),
+                    'date_created'     => $this->formatDate((string) $shipment->getCreatedAt()),
+                    'shipping_method'  => (string) ($order->getShippingDescription() ?: ''),
                 ];
             }
         }
@@ -208,7 +237,7 @@ class OrderRepository implements OrderInterface
             $addressParts[] = $shipping->getRegion();
         }
         if ($shipping->getCountryId()) {
-            $addressParts[] = $shipping->getCountryId();
+            $addressParts[] = $this->countryName((string) $shipping->getCountryId());
         }
 
         return implode(', ', $addressParts);
@@ -238,15 +267,46 @@ class OrderRepository implements OrderInterface
     }
 
     /**
-     * Format price with currency code.
-     *
-     * @param float $price
-     * @param string $currencyCode
-     * @return string
+     * Status label, such as Pending or Complete.
      */
-    private function formatPrice(float $price, string $currencyCode): string
+    private function statusLabel(Order $order): string
     {
-        return number_format($price, 2, '.', '') . ' ' . $currencyCode;
+        $label = $order->getStatusLabel();
+        if ($label instanceof Phrase) {
+            $label = $label->render();
+        }
+
+        $label = trim((string) $label);
+
+        return $label !== '' ? $label : (string) $order->getStatus();
+    }
+
+    /**
+     * Country name for an ISO code. Falls back to the code.
+     */
+    private function countryName(string $countryId): string
+    {
+        $country = $this->countryFactory->create()->loadByCode($countryId);
+        $name = trim((string) $country->getName());
+
+        return $name !== '' ? $name : $countryId;
+    }
+
+    /**
+     * Carrier URL when Magento stored one, otherwise the shipment tracking page.
+     */
+    private function trackingLink(Track $track): string
+    {
+        $url = trim((string) $track->getData('url'));
+        if ($url !== '') {
+            return $url;
+        }
+
+        try {
+            return (string) $this->shippingHelper->getTrackingPopupUrlBySalesModel($track);
+        } catch (Exception $e) {
+            return '';
+        }
     }
 
     /**

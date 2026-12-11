@@ -6,7 +6,7 @@ namespace Elx\Chatbot\Model\Settings;
 
 use Elx\Chatbot\Model\Settings\ResourceModel\Setting\CollectionFactory as SettingCollectionFactory;
 use Magento\Framework\App\Cache\TypeListInterface;
-use Magento\Framework\App\Cache\Frontend\Pool as CacheFrontendPool;
+use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 /**
@@ -22,20 +22,29 @@ class SettingsRepository
     /** @var string */
     private const CACHE_TAG_PREFIX = 'elxchatbot_settings_';
 
+    /**
+     * Paths stored encrypted with the Magento crypt key.
+     *
+     * @var string[]
+     */
+    private const ENCRYPTED_PATHS = [
+        'elxchatbot/registration/secret_key',
+    ];
+
     /** @var array<string, array<string, string>> */
     private array $resolvedByScope = [];
 
     /**
      * @param SettingCollectionFactory $collectionFactory
      * @param StoreManagerInterface $storeManager
-     * @param CacheTypeList $cacheTypeList
-     * @param CacheFrontendPool $cacheFrontendPool
+     * @param TypeListInterface $cacheTypeList
+     * @param EncryptorInterface $encryptor
      */
     public function __construct(
         private readonly SettingCollectionFactory $collectionFactory,
         private readonly StoreManagerInterface $storeManager,
         private readonly TypeListInterface $cacheTypeList,
-        private readonly CacheFrontendPool $cacheFrontendPool
+        private readonly EncryptorInterface $encryptor
     ) {
     }
 
@@ -49,14 +58,52 @@ class SettingsRepository
     {
         $storeId = (int)$this->storeManager->getStore()->getId();
 
-        $storeValue = $this->fetchFromDb('store', $storeId, $path);
-        if ($storeValue !== null) {
-            return $storeValue;
+        $value = $this->fetchFromDb('store', $storeId, $path)
+            ?? $this->fetchFromDb(self::SCOPE_DEFAULT, 0, $path)
+            ?? '';
+
+        return $this->decode($path, $value);
+    }
+
+    /**
+     * Decrypt an encrypted path. A value saved in plain text by a release
+     * before 1.0.7 is returned as it is and encrypted on its next save.
+     *
+     * @param string $path
+     * @param string $value
+     * @return string
+     */
+    private function decode(string $path, string $value): string
+    {
+        if ($value === '' || !in_array($path, self::ENCRYPTED_PATHS, true)) {
+            return $value;
         }
 
-        $defaultValue = $this->fetchFromDb(self::SCOPE_DEFAULT, 0, $path);
+        if (preg_match('/^\d+:\d+:/', $value) !== 1) {
+            return $value;
+        }
 
-        return $defaultValue ?? '';
+        try {
+            return (string)$this->encryptor->decrypt($value);
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /**
+     * Encrypt a value for an encrypted path.
+     *
+     * @param string $path
+     * @param string $value
+     * @return string
+     */
+    private function encode(string $path, string $value): string
+    {
+        if ($value === '' || !in_array($path, self::ENCRYPTED_PATHS, true)) {
+            return $value;
+        }
+
+        return $this->encryptor->encrypt($value);
     }
 
     /**
@@ -77,7 +124,7 @@ class SettingsRepository
             $scopeId = 0;
         }
 
-        $this->writeRow($scope, $scopeId, $path, (string)$value);
+        $this->writeRow($scope, $scopeId, $path, $this->encode($path, (string)$value));
         $this->invalidateCache();
     }
 
@@ -90,7 +137,26 @@ class SettingsRepository
      */
     public function saveDefault(string $path, mixed $value): void
     {
-        $this->writeRow(self::SCOPE_DEFAULT, 0, $path, (string)$value);
+        $this->writeRow(self::SCOPE_DEFAULT, 0, $path, $this->encode($path, (string)$value));
+        $this->invalidateCache();
+    }
+
+    /**
+     * Remove a setting in every scope. Used when the store disconnects.
+     *
+     * @param string $path
+     * @return void
+     */
+    public function deleteValue(string $path): void
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addFieldToFilter('path', $path);
+
+        foreach ($collection as $row) {
+            $row->delete();
+        }
+
+        $this->resolvedByScope = [];
         $this->invalidateCache();
     }
 
@@ -182,23 +248,21 @@ class SettingsRepository
     }
 
     /**
-     * Clear the in-memory and on-disk config caches.
+     * Clear storefront HTML caches after a settings change.
+     *
+     * Settings are read from the table, not from a Magento cache. Only cached
+     * pages can be stale, because they hold the chatbot script tag (added on
+     * connect, removed on disconnect or when the switch is off).
      *
      * @return void
      */
     private function invalidateCache(): void
     {
-        try {
-            $this->cacheTypeList->cleanType('config');
-        } catch (\Throwable $e) {
-            // Cache type may be disabled in some envs; ignore.
-        }
-
-        foreach ($this->cacheFrontendPool as $cacheFrontend) {
+        foreach (['block_html', 'full_page'] as $type) {
             try {
-                $cacheFrontend->getBackend()->clean();
+                $this->cacheTypeList->cleanType($type);
             } catch (\Throwable $e) {
-                // Continue to next frontend on failure.
+                // A disabled cache type has nothing to clear.
             }
         }
     }
