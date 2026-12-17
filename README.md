@@ -1,21 +1,19 @@
 This is a read-only release mirror. Install with `composer require elx/chatbot-connector`. Issues and pull requests are not accepted here; for support email support@elxchatbot.ai.
 
-# ELX Chatbot Connector for Magento 2
+# ELX Chatbot Store Connector
 
-Connects a Magento 2 store to [ELX Chatbot](https://app.elxchatbot.ai). The module:
-
-- adds the ELX chatbot to your storefront,
-- publishes a JSON product feed that ELX Chatbot uses to answer product questions,
-- gives the chatbot a REST endpoint to look up a customer's orders.
+ELX Chatbot Store Connector (module `Elx_Chatbot`) connects an Adobe Commerce or Magento Open Source store to the [ELX Chatbot](https://www.elxchatbot.ai) platform. It shares your product catalog and order status data with ELX Chatbot, and adds the ELX Chatbot widget to your storefront automatically.
 
 ## Requirements
 
-- Magento Open Source or Adobe Commerce 2.4.4 or later
-- PHP 8.1 or later
-- Magento cron running (the product feed is refreshed by cron)
-- An ELX Chatbot account and its secret key, from the [ELX Chatbot dashboard](https://app.elxchatbot.ai)
+- Adobe Commerce or Magento Open Source 2.4.x
+- PHP 8.3
+- Magento cron running
+- An ELX Chatbot account with a Secret Key. [Create an account](https://app.elxchatbot.ai/register/).
 
 ## Installation
+
+### Composer (recommended)
 
 From the Magento root:
 
@@ -23,46 +21,49 @@ From the Magento root:
 composer require elx/chatbot-connector
 bin/magento module:enable Elx_Chatbot
 bin/magento setup:upgrade
+bin/magento setup:di:compile
+bin/magento setup:static-content:deploy -f   # production mode only
 bin/magento cache:flush
 ```
 
-In production mode, also run:
+### Manual installation
 
-```bash
-bin/magento setup:di:compile
-bin/magento setup:static-content:deploy -f
-```
+Copy the module files to `app/code/Elx/Chatbot`, so that `app/code/Elx/Chatbot/registration.php` exists, then run the same `bin/magento` commands as above.
 
-## Setup
+## Cron
 
-Open the Magento admin and go to **ELX Chatbot** in the main menu.
+The product feed is rebuilt by the cron job `elx_chatbot_feed_generate`. Make sure Magento cron is running.
 
-### 1. Connect the store
+After installation the job runs once a day at midnight. Choose a different **Update Interval** on the ELX Chatbot page to change this.
 
-Paste the secret key from your ELX Chatbot dashboard and click **Connect & Verify**. When the store is connected, the chatbot appears on the storefront.
+## Connect your store
 
-### 2. Publish the product feed
+In the Magento admin, open **ELX Chatbot** in the main menu, paste your Secret Key and click **Connect & Verify**.
 
-Click **Update Product Feed**. The module writes the feed to `pub/media/elxchatbot/feeds/feed.json` and sends its URL to ELX Chatbot.
+Connecting also adds the ELX Chatbot widget to the storefront automatically. You can turn the widget off with the **Chatbot script** switch on the same page.
 
-Under **Update Interval**, choose **Hourly** or **Daily**. Magento cron then rebuilds the feed on that schedule.
+## Product feed
+
+Click **Update Product Feed** to build the feed and send its URL to ELX Chatbot. The feed index is written to `pub/media/elxchatbot/feeds/feed.json`, with the products in `feed-1.json`, `feed-2.json` and so on (1,000 products per file). `pub/media` must be writable by the web server and by cron.
+
+**Update Interval** sets how often cron rebuilds the feed: **Hourly** or **Daily**.
 
 The feed contains enabled products that are visible in the catalog. Configurable products list their child products as variants.
 
-### 3. Connect order data (optional)
+## Order data (optional)
 
-This lets the chatbot answer questions such as "Where is my order?". A customer gets an order only by giving both the order number and the email address the order was placed with.
+This lets the chatbot answer order status questions. A customer gets an order only by giving both the order number and the email address the order was placed with.
 
 1. Go to **Stores > Configuration > Services > OAuth > Consumer Settings** and set **Allow OAuth Access Tokens to be used as standalone Bearer tokens** to **Yes**.
 2. Go to **System > Extensions > Integrations** and click **Add New Integration**.
-3. On the **API** tab, set **Resource Access** to **Custom** and select **ELX Chatbot > Order API Access** only.
+3. On the **API** tab, set **Resource Access** to **Custom** and select **ELX Chatbot > API Access > Order API Access**.
 4. Save the integration, then click **Activate** and **Allow**.
-5. Copy the **Access Token**. On the ELX Chatbot page, click **Access Token**, paste it and click **Update**.
+5. Copy the **Access Token**. The Consumer Key, Consumer Secret and Access Token Secret are not needed.
+6. On the ELX Chatbot page, in the **Order Data** section, click **Access Token**, paste the token and click **Update**.
 
-### Other settings
+## Other settings
 
-- **Chatbot script**: turns the chatbot on or off on the storefront. The product feed and order lookup stay connected.
-- **ELX secret**: replace the secret key, or disconnect the store.
+- **ELX secret**: replace the Secret Key, or disconnect the store.
 - **Advanced settings > Sale quantity attribute**: leave this empty unless your catalog price is the price of one unit and products are sold in packs. Enter the code of the product attribute that holds the pack size, and the feed price becomes the unit price multiplied by the pack size. Click **Update Product Feed** after saving.
 
 ## Updating
@@ -70,24 +71,32 @@ This lets the chatbot answer questions such as "Where is my order?". A customer 
 ```bash
 composer update elx/chatbot-connector
 bin/magento setup:upgrade
+bin/magento setup:di:compile                  # production mode only
+bin/magento setup:static-content:deploy -f    # production mode only
 bin/magento cache:flush
 ```
 
-## Uninstalling
+## Uninstall
 
-Disconnect the store on the ELX Chatbot page first, then:
+Click **Disconnect** on the ELX Chatbot page first. Then remove the module:
 
 ```bash
-bin/magento module:disable Elx_Chatbot
 composer remove elx/chatbot-connector
 bin/magento setup:upgrade
 bin/magento cache:flush
 ```
 
-## Support
+For a manual installation, run `bin/magento module:disable Elx_Chatbot`, delete `app/code/Elx/Chatbot`, then run `bin/magento setup:upgrade`.
 
-Email [support@elxchatbot.ai](mailto:support@elxchatbot.ai).
+The `elxchatbot_settings` database table and the feed files in `pub/media/elxchatbot/feeds/` are not removed automatically. If you upgraded from version 1.0.6 or earlier, an old feed may also remain in `pub/feeds/`.
 
 ## License
 
-[OSL-3.0](https://opensource.org/license/osl-3-0)
+Proprietary. Copyright (c) EchoLogyx Ltd. All rights reserved. See the [ELX Chatbot Store Connector License Agreement](https://www.elxchatbot.ai/privacy-policy) (section 10.2).
+
+Versions 1.0.7 and earlier were distributed under OSL-3.0. Version 1.0.8 and later are proprietary; see https://www.elxchatbot.ai/privacy-policy (section 10.2).
+
+## Support
+
+- Email: [support@elxchatbot.ai](mailto:support@elxchatbot.ai)
+- Website: [www.elxchatbot.ai](https://www.elxchatbot.ai)

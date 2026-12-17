@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <crontab>
+            <default>
+                <jobs>
+                    <elx_chatbot_feed_generate>
+                        <schedule>
+                            <!-- Daily at 00:00, matching the "Daily" the admin page shows
+                                 before a merchant picks an Update Interval. Choosing an
+                                 interval saves its own expression, which replaces this one. -->
+                            <cron_expr>0 0 * * *</cron_expr>
+                        </schedule>
+                    </elx_chatbot_feed_generate>
+                </jobs>
+            </default>
+        </crontab>
+    </default>
+</config>

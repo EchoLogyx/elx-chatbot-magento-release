@@ -1,17 +1,29 @@
 {
     "name": "elx/chatbot-connector",
-    "description": "ELX Chatbot Connector for Magento 2 - product feed generation and order data sync for the ELX Chatbot service.",
+    "description": "ELX Chatbot Store Connector for Adobe Commerce and Magento Open Source. Connects your product catalog and order status data to the ELX Chatbot platform.",
     "type": "magento2-module",
-    "license": "OSL-3.0",
-    "version": "1.0.7",
+    "license": "proprietary",
+    "version": "1.0.8",
+    "keywords": [
+        "magento2",
+        "adobe-commerce",
+        "chatbot",
+        "ai",
+        "product-feed",
+        "order-status"
+    ],
+    "homepage": "https://www.elxchatbot.ai",
     "authors": [
         {
-            "name": "Elx",
+            "name": "EchoLogyx Ltd",
             "email": "support@elxchatbot.ai"
         }
     ],
+    "support": {
+        "email": "support@elxchatbot.ai"
+    },
     "require": {
-        "php": "~8.1.0||~8.2.0||~8.3.0||~8.4.0||~8.5.0",
+        "php": "~8.3.0",
         "magento/framework": ">=102.0.0 <105.0.0",
         "magento/module-backend": ">=101.0.0 <103.0.0",
         "magento/module-config": ">=100.4.0 <102.0.0",
