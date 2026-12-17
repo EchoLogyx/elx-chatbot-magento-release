@@ -72,12 +72,22 @@ class Generate extends Action
             $this->feedGenerator->generate();
 
             if ($isAjax) {
-                $remoteResponse = $this->pushFeedToThirdParty();
+                $remote = $this->pushFeedToThirdParty();
+
+                // The feed file is written either way; only report success
+                // when ELX Chatbot accepted it, and show its reason when not.
+                if ($remote['success']) {
+                    $message = __('Product feed updated and sent to ELX Chatbot.');
+                } elseif ($remote['status'] === 0) {
+                    $message = __('The feed file was generated, but it could not be sent to ELX Chatbot: %1', $remote['message']);
+                } else {
+                    $message = __('The feed file was generated, but ELX Chatbot did not accept it: %1', $remote['message']);
+                }
 
                 return $this->resultJsonFactory->create()->setData([
-                    'success' => true,
-                    'message' => __('Feed generated successfully.'),
-                    'remote' => $remoteResponse,
+                    'success' => $remote['success'],
+                    'message' => $message,
+                    'remote' => ['status' => $remote['status']],
                 ]);
             }
 
@@ -100,12 +110,7 @@ class Generate extends Action
     /**
      * Push the generated feed URL to the third-party ingestion endpoint.
      *
-     * @return array{
-     *     success: bool,
-     *     status: int,
-     *     body: string,
-     *     error?: string
-     * }
+     * @return array{success: bool, status: int, message: string}
      */
     private function pushFeedToThirdParty(): array
     {
@@ -133,9 +138,8 @@ class Generate extends Action
             return [
                 'success' => false,
                 'status' => 0,
-                'body' => '',
-                'error' => __(
-                    'Third-party feed endpoint is not fully configured. Empty fields: %1',
+                'message' => (string)__(
+                    'the store is not fully connected. Missing: %1',
                     implode(', ', $emptyFields)
                 ),
             ];
@@ -167,7 +171,9 @@ class Generate extends Action
 
             $status = (int)$this->curl->getStatus();
             $body = (string)$this->curl->getBody();
-            $success = $status >= 200 && $status < 300;
+            $data = json_decode($body, true);
+            $success = $status >= 200 && $status < 300
+                && !(is_array($data) && ($data['success'] ?? null) === false);
 
             $this->logger->info('ELX Chatbot feed ingestion response', [
                 'endpoint'    => $endpoint,
@@ -180,7 +186,7 @@ class Generate extends Action
             return [
                 'success' => $success,
                 'status' => $status,
-                'body' => $body,
+                'message' => $success ? '' : $this->remoteMessage($data, $status),
             ];
         } catch (\Exception $e) {
             $this->logger->error('ELX Chatbot feed ingestion error', [
@@ -191,10 +197,43 @@ class Generate extends Action
             return [
                 'success' => false,
                 'status' => 0,
-                'body' => '',
-                'error' => $e->getMessage(),
+                'message' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * The reason ELX Chatbot gave, from {message}, {error} or {errors}
+     * (Laravel validation), or the HTTP status when the body has none.
+     *
+     * @param mixed $data Decoded response body
+     */
+    private function remoteMessage(mixed $data, int $status): string
+    {
+        if (is_array($data)) {
+            $errors = [];
+            if (isset($data['errors']) && is_array($data['errors'])) {
+                array_walk_recursive($data['errors'], static function ($item) use (&$errors): void {
+                    if (is_scalar($item)) {
+                        $errors[] = (string)$item;
+                    }
+                });
+            }
+
+            // Laravel's message only summarises the validation errors
+            // ("... (and 1 more error)"), so the full list wins.
+            if ($errors) {
+                return implode(' ', $errors);
+            }
+
+            foreach (['message', 'error'] as $key) {
+                if (isset($data[$key]) && is_scalar($data[$key]) && trim((string)$data[$key]) !== '') {
+                    return trim((string)$data[$key]);
+                }
+            }
+        }
+
+        return (string)__('HTTP status %1', $status);
     }
 
     /**

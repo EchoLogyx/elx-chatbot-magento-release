@@ -114,7 +114,11 @@ class SaveCredentials extends Action
                 'body'     => $responseBody,
             ]);
 
-            if ($httpStatus >= 200 && $httpStatus < 300) {
+            $responseData = json_decode((string)$responseBody, true);
+
+            if ($httpStatus >= 200 && $httpStatus < 300
+                && !(is_array($responseData) && ($responseData['success'] ?? null) === false)
+            ) {
                 return $result->setData([
                     'success' => true,
                     'message' => __('Access token forwarded successfully.'),
@@ -123,7 +127,10 @@ class SaveCredentials extends Action
 
             return $result->setData([
                 'success' => false,
-                'message' => __('Failed to forward access token. HTTP Status: %1', $httpStatus),
+                'message' => __(
+                    'ELX Chatbot did not accept the access token: %1',
+                    $this->remoteMessage($responseData, (int)$httpStatus)
+                ),
             ]);
         } catch (\Exception $e) {
             $this->logger->critical('ELX Chatbot SaveCredentials Error', [
@@ -132,9 +139,43 @@ class SaveCredentials extends Action
 
             return $result->setData([
                 'success' => false,
-                'message' => __('An unexpected error occurred.'),
+                'message' => __('Could not reach ELX Chatbot (%1). Please try again.', $e->getMessage()),
             ]);
         }
+    }
+
+    /**
+     * The reason ELX Chatbot gave, from {message}, {error} or {errors}
+     * (Laravel validation), or the HTTP status when the body has none.
+     *
+     * @param mixed $data Decoded response body
+     */
+    private function remoteMessage(mixed $data, int $status): string
+    {
+        if (is_array($data)) {
+            $errors = [];
+            if (isset($data['errors']) && is_array($data['errors'])) {
+                array_walk_recursive($data['errors'], static function ($item) use (&$errors): void {
+                    if (is_scalar($item)) {
+                        $errors[] = (string)$item;
+                    }
+                });
+            }
+
+            // Laravel's message only summarises the validation errors
+            // ("... (and 1 more error)"), so the full list wins.
+            if ($errors) {
+                return implode(' ', $errors);
+            }
+
+            foreach (['message', 'error'] as $key) {
+                if (isset($data[$key]) && is_scalar($data[$key]) && trim((string)$data[$key]) !== '') {
+                    return trim((string)$data[$key]);
+                }
+            }
+        }
+
+        return (string)__('HTTP status %1', $status);
     }
 
     /**

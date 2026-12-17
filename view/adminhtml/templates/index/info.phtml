@@ -6,6 +6,7 @@ $storeName           = $block->getStoreName();
 $ownerName           = $block->getOwnerName();
 $contactEmail        = $block->getContactEmail();
 $currency            = $block->getDefaultCurrency();
+$botId               = $block->getBotId();
 $feedAvailable       = $block->isFeedAvailable();
 $feedUrl             = $block->getFeedUrl();
 $lastUpdated         = $block->getLastUpdated();
@@ -349,6 +350,17 @@ $isConnected  = $block->isConnected();
         <div class="elx-row">
             <span class="elx-row-label"><?= $escaper->escapeHtml(__('Default Currency')) ?></span>
             <span class="elx-row-value"><?= $escaper->escapeHtml($currency ?: '—') ?></span>
+        </div>
+        <div class="elx-row">
+            <span class="elx-row-label"><?= $escaper->escapeHtml(__('Bot ID')) ?></span>
+            <span class="elx-row-value elx-links">
+                <?php if ($botId !== ''): ?>
+                    <code id="elx-bot-id"><?= $escaper->escapeHtml($botId) ?></code>
+                    <a href="#" id="elx-copy-bot-id" data-value="<?= $escaper->escapeHtmlAttr($botId) ?>"><?= $escaper->escapeHtml(__('Copy')) ?></a>
+                <?php else: ?>
+                    —
+                <?php endif; ?>
+            </span>
         </div>
     </div>
 </div>
@@ -730,10 +742,11 @@ require(['jquery', 'mage/translate'], function ($) {
                     }, 2000);
                 }
             },
-            error: function () {
+            error: function (xhr) {
                 btn.prop('disabled', false).text($.mage.__('Update Product Feed'));
                 notify.removeClass('success').addClass('error')
-                      .text($.mage.__('Network error. Please try again.'))
+                      .text((xhr.responseJSON && xhr.responseJSON.message)
+                          || $.mage.__('Network error. Please try again.'))
                       .show();
             }
         });
@@ -752,6 +765,22 @@ require(['jquery', 'mage/translate'], function ($) {
             document.execCommand('copy');
             $tmp.remove();
             alert($.mage.__('Feed URL copied to clipboard!'));
+        }
+    });
+
+    // ── Copy Bot ID ───────────────────────────────────────────
+    $('#elx-copy-bot-id').on('click', function (e) {
+        e.preventDefault();
+        var value = String($(this).data('value'));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value).then(function () {
+                alert($.mage.__('Bot ID copied to clipboard!'));
+            });
+        } else {
+            var $tmp = $('<input>').val(value).appendTo('body').select();
+            document.execCommand('copy');
+            $tmp.remove();
+            alert($.mage.__('Bot ID copied to clipboard!'));
         }
     });
 

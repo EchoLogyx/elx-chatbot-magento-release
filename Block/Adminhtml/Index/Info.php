@@ -17,6 +17,7 @@ class Info extends Template
     private const XML_PATH_UPDATE_INTERVAL = 'elxchatbot/feed/update_interval';
     private const XML_PATH_SALE_QTY_ATTRIBUTE = 'elxchatbot/feed/sale_qty_attribute';
     private const XML_PATH_SECRET_KEY      = 'elxchatbot/registration/secret_key';
+    private const XML_PATH_BOT_ID          = 'elxchatbot/registration/bot_id';
     private const XML_PATH_SCRIPT_ENABLED  = 'elxchatbot/registration/script_enabled';
 
     /**
@@ -272,6 +273,16 @@ class Info extends Template
     public function getSavedSecretKey(): string
     {
         return $this->settingsRepository->getValue(self::XML_PATH_SECRET_KEY);
+    }
+
+    /**
+     * The ELX bot this store is connected to, as ELX returned it on connect.
+     *
+     * @return string
+     */
+    public function getBotId(): string
+    {
+        return $this->settingsRepository->getValue(self::XML_PATH_BOT_ID);
     }
 
     /**

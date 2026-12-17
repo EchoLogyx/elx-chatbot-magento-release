@@ -3,7 +3,7 @@
     "description": "ELX Chatbot Store Connector for Adobe Commerce and Magento Open Source. Connects your product catalog and order status data to the ELX Chatbot platform.",
     "type": "magento2-module",
     "license": "proprietary",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "keywords": [
         "magento2",
         "adobe-commerce",
