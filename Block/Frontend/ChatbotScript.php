@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elx\Chatbot\Block\Frontend;
 
+use Elx\Chatbot\Model\Endpoints;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\Template\Context;
@@ -12,18 +13,19 @@ class ChatbotScript extends Template
 {
     private const XML_PATH_BOT_ID = 'elxchatbot/registration/bot_id';
     private const XML_PATH_SCRIPT_ENABLED = 'elxchatbot/registration/script_enabled';
-    private const DEFAULT_CHATBOT_SCRIPT_URL = 'https://script.elxchatbot.ai/chatBot.js';
 
     /**
      * Render the chatbot loader/script tag on the frontend.
      *
      * @param Context $context
      * @param SettingsRepository $settingsRepository
+     * @param Endpoints $endpoints
      * @param array $data
      */
     public function __construct(
         Context $context,
         private readonly SettingsRepository $settingsRepository,
+        private readonly Endpoints $endpoints,
         array $data = []
     ) {
         parent::__construct($context, $data);
@@ -46,7 +48,7 @@ class ChatbotScript extends Template
             return '';
         }
 
-        return self::DEFAULT_CHATBOT_SCRIPT_URL . '?botid=' . rawurlencode($botId);
+        return $this->endpoints->getScriptUrl() . '?botid=' . rawurlencode($botId);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elx\Chatbot\Controller\Adminhtml\Index;
 
+use Elx\Chatbot\Model\Endpoints;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
@@ -17,7 +18,6 @@ class Secret extends Action
 {
     public const ADMIN_RESOURCE = 'Elx_Chatbot::chatbot';
 
-    private const DEFAULT_REGISTER_URL = 'https://laravel-plugin.elxchatbot.ai/api/v1/stores';
 
     private const XML_PATH_SECRET_KEY = 'elxchatbot/registration/secret_key';
     private const XML_PATH_INSTALL_ID = 'elxchatbot/registration/install_id';
@@ -31,6 +31,7 @@ class Secret extends Action
      * @param SettingsRepository $settingsRepository
      * @param StoreManagerInterface $storeManager
      * @param LoggerInterface $logger
+     * @param Endpoints $endpoints
      */
     public function __construct(
         Context $context,
@@ -38,7 +39,8 @@ class Secret extends Action
         private readonly Curl $curl,
         private readonly SettingsRepository $settingsRepository,
         private readonly StoreManagerInterface $storeManager,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Endpoints $endpoints
     ) {
         parent::__construct($context);
     }
@@ -135,7 +137,7 @@ class Secret extends Action
     private function putStore(array $payload): array
     {
         $this->logger->info('ELX Chatbot secret update request', [
-            'endpoint' => self::DEFAULT_REGISTER_URL,
+            'endpoint' => $this->endpoints->getRegisterUrl(),
             'payload'  => $this->sanitizePayload($payload),
         ]);
 
@@ -144,14 +146,14 @@ class Secret extends Action
         $this->curl->setTimeout(30);
         $this->curl->setOption(CURLOPT_CUSTOMREQUEST, 'PUT');
         $this->curl->setOption(CURLOPT_POSTFIELDS, json_encode($payload));
-        $this->curl->get(self::DEFAULT_REGISTER_URL);
+        $this->curl->get($this->endpoints->getRegisterUrl());
 
         $httpStatus = $this->curl->getStatus();
         $responseBody = $this->curl->getBody();
         $responseData = json_decode($responseBody, true) ?? [];
 
         $this->logger->info('ELX Chatbot secret update response', [
-            'endpoint' => self::DEFAULT_REGISTER_URL,
+            'endpoint' => $this->endpoints->getRegisterUrl(),
             'status'   => $httpStatus,
             'body'     => $responseBody,
         ]);

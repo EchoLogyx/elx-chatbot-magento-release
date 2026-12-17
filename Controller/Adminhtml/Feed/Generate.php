@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elx\Chatbot\Controller\Adminhtml\Feed;
 
+use Elx\Chatbot\Model\Endpoints;
 use Elx\Chatbot\Model\FeedGenerator;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Backend\App\Action;
@@ -41,6 +42,7 @@ class Generate extends Action
      * @param StoreManagerInterface $storeManager
      * @param SettingsRepository $settingsRepository
      * @param LoggerInterface $logger
+     * @param Endpoints $endpoints
      */
     public function __construct(
         Context $context,
@@ -49,7 +51,8 @@ class Generate extends Action
         private readonly Curl $curl,
         private readonly StoreManagerInterface $storeManager,
         private readonly SettingsRepository $settingsRepository,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly Endpoints $endpoints
     ) {
         parent::__construct($context);
     }
@@ -106,7 +109,7 @@ class Generate extends Action
      */
     private function pushFeedToThirdParty(): array
     {
-        $endpoint = 'https://laravel-plugin.elxchatbot.ai/api/v1/feed';
+        $endpoint = $this->endpoints->getFeedUrl();
         $baseUrl = $this->getBaseUrl();
         $payload = [
             'url' => $this->feedGenerator->getFeedUrl(),

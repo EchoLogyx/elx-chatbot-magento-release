@@ -66,6 +66,22 @@ This lets the chatbot answer order status questions. A customer gets an order on
 - **ELX secret**: replace the Secret Key, or disconnect the store.
 - **Advanced settings > Sale quantity attribute**: leave this empty unless your catalog price is the price of one unit and products are sold in packs. Enter the code of the product attribute that holds the pack size, and the feed price becomes the unit price multiplied by the pack size. Click **Update Product Feed** after saving.
 
+## Staging and testing
+
+By default the module talks to the production ELX Chatbot services. A staging or development store can point it at other ELX servers in `app/etc/env.php`:
+
+```php
+'elx_chatbot' => [
+    'api_base'      => 'https://staging-api.example.com',
+    'script_url'    => 'https://staging-script.example.com/chatBot.js',
+    'dashboard_url' => 'https://staging-app.example.com',
+],
+```
+
+Each key is optional; a missing or empty value uses the production address. Run `bin/magento cache:flush` after changing it. To go back to production, remove the `elx_chatbot` block and flush the cache again. Production stores should not have this block.
+
+The storefront Content Security Policy only allows the production script host, so on checkout pages a staging script may be blocked.
+
 ## Updating
 
 ```bash

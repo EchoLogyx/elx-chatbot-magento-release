@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Elx\Chatbot\Controller\Adminhtml\Order;
 
+use Elx\Chatbot\Model\Endpoints;
 use Elx\Chatbot\Model\Settings\SettingsRepository;
 use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
@@ -20,7 +21,6 @@ class SaveCredentials extends Action
      */
     public const ADMIN_RESOURCE = 'Elx_Chatbot::chatbot';
 
-    private const DEFAULT_REGISTER_URL = 'https://laravel-plugin.elxchatbot.ai/api/v1/stores';
     private const XML_PATH_SECRET_KEY  = 'elxchatbot/registration/secret_key';
 
     /**
@@ -30,6 +30,7 @@ class SaveCredentials extends Action
      * @param LoggerInterface $logger
      * @param SettingsRepository $settingsRepository
      * @param StoreManagerInterface $storeManager
+     * @param Endpoints $endpoints
      */
     public function __construct(
         Context $context,
@@ -37,7 +38,8 @@ class SaveCredentials extends Action
         private readonly Curl $curl,
         private readonly LoggerInterface $logger,
         private readonly SettingsRepository $settingsRepository,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly Endpoints $endpoints
     ) {
         parent::__construct($context);
     }
@@ -85,7 +87,7 @@ class SaveCredentials extends Action
                 'access_token'   => $accessToken,
             ];
 
-            $endpointUrl = self::DEFAULT_REGISTER_URL;
+            $endpointUrl = $this->endpoints->getRegisterUrl();
 
             $this->logger->info('ELX Chatbot access-token forward', [
                 'endpoint' => $endpointUrl,
